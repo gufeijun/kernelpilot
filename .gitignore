@@ -1,0 +1,119 @@
+# Python bytecode / caches
+**pycache**/
+*.py[cod]
+*$py.class
+
+# Python virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python packaging / build outputs
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+pip-wheel-metadata/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+
+# Type checker / linter caches
+.mypy_cache/
+.pyright/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Logs / temporary files
+*.log
+*.tmp
+*.temp
+tmp/
+temp/
+
+# C / C++ build artifacts
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+
+# CMake
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# Ninja
+.ninja_deps
+.ninja_log
+
+# CUDA / GPU build artifacts
+*.cubin
+*.fatbin
+*.ptx
+*.sass
+
+# Native Python extension outputs
+*.pyd
+*.dylib
+*.so
+
+# setuptools / torch / cpp extension build folders
+torch_extensions/
+.cpp_extensions/
+
+# Benchmark / autotuning outputs
+benchmarks/results/
+benchmark_results/
+profiles/
+profiling/
+*.prof
+*.nsys-rep
+*.ncu-rep
+
+# KernelPilot runtime/autotune cache
+.kpilot/
+
+# Local configuration / secrets
+.env
+.env.*
+!.env.example
+
+# Local datasets / generated artifacts
+data/
+outputs/
+artifacts/
+
+# Generated docs
+docs/_build/
+site/
