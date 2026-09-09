@@ -4,6 +4,7 @@ from .benchmark import (
 )
 from .detect import detect_platform, torch_device
 from .platform import BasePlatform
+from .registry import register_platform
 
 __all__ = [
     "detect_platform",
@@ -11,4 +12,5 @@ __all__ = [
     "BenchmarkConfig",
     "BenchmarkResult",
     "BasePlatform",
+    "register_platform",
 ]
