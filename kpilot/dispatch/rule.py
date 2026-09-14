@@ -6,12 +6,6 @@ from typing import (
     get_type_hints,
 )
 
-from kpilot.kernel.parameter import (
-    ParameterPrimitive,
-    get_all_primitive_types,
-    is_primitive_type,
-)
-
 _INT64_MIN = -(2**63)
 _INT64_MAX = 2**63 - 1
 
@@ -41,6 +35,9 @@ class DispatchRule(ABC):
     def __eq__(self, other) -> bool: ...
 
     @abstractmethod
+    def __repr__(self) -> str: ...
+
+    @abstractmethod
     def marshal(self) -> Any: ...
 
     @classmethod
@@ -54,13 +51,16 @@ class DispatchRule(ABC):
     def unmarshal(cls, data: Any) -> "DispatchRule": ...
 
     @abstractmethod
-    def satisfied(self, val) -> bool: ...
+    def satisfied(self, val: int) -> bool: ...
 
 
 @register_dispatch_rule(priority=0)
 @dataclass(frozen=True)
 class AnyRule(DispatchRule):
     kind: ClassVar[str] = "Any"
+
+    def __repr__(self) -> str:
+        return "Any"
 
     def marshal(self) -> Any:
         return {
@@ -71,22 +71,24 @@ class AnyRule(DispatchRule):
     def unmarshal(cls, data: Any) -> "AnyRule":
         return cls()
 
-    def satisfied(self, val) -> bool:
-        return True
+    def satisfied(self, val: int) -> bool:
+        return type(val) is int
 
 
 @register_dispatch_rule(priority=100)
 @dataclass(frozen=True)
 class ExactRule(DispatchRule):
     kind: ClassVar[str] = "exact"
-    value: ParameterPrimitive
+    value: int
 
     def __post_init__(self):
-        if not is_primitive_type(type(self.value)):
+        if type(self.value) is not int:
             raise TypeError(
-                f"{type(self).__name__}: value must be in {get_all_primitive_types()}, "
-                f"but got {type(self.value).__name__}"
+                f"{type(self).__name__}: value must be int, but got {type(self.value).__name__}"
             )
+
+    def __repr__(self) -> str:
+        return str(self.value)
 
     def marshal(self) -> Any:
         return self.value
@@ -103,7 +105,7 @@ class ExactRule(DispatchRule):
             data = data["value"]
         return cls(value=data)
 
-    def satisfied(self, val) -> bool:
+    def satisfied(self, val: int) -> bool:
         return type(self.value) is type(val) and self.value == val
 
 
@@ -134,6 +136,11 @@ class RangeRule(DispatchRule):
         if lower > upper:
             raise ValueError(f"{type(self).__name__}: lower must not be greater than upper")
 
+    def __repr__(self) -> str:
+        left_bracket = "(" if self.lower_exclusive else "["
+        right_bracket = ")" if self.upper_exclusive else "]"
+        return f"∈{left_bracket}{self.lower}, {self.upper}{right_bracket}"
+
     def marshal(self) -> Any:
         data = {
             "kind": self.kind,
@@ -155,7 +162,7 @@ class RangeRule(DispatchRule):
             upper_exclusive=data.get("upper_exclusive", False),
         )
 
-    def satisfied(self, val) -> bool:
+    def satisfied(self, val: int) -> bool:
         if type(val) is not int:
             return False
         return (

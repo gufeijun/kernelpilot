@@ -1,5 +1,6 @@
 from .api import kernel
 from .dispatch.case import DispatchCase
+from .dispatch.context import get_specialized_value
 from .dispatch.store import (
     ConfigStore,
     get_config_store,
@@ -18,6 +19,7 @@ __all__ = [
     "kernel",
     "ConfigStore",
     "get_config_store",
+    "get_specialized_value",
     "setup_config_store",
     "DispatchCase",
     "logger",

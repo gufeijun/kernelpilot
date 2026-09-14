@@ -26,5 +26,17 @@ def detect_platform() -> BasePlatform:
     raise RuntimeError("No available platform")
 
 
-def torch_device(device_id: int = 0) -> torch.device:
+def torch_device(device_id: Optional[int] = None) -> torch.device:
     return detect_platform().torch_device(device_id)
+
+
+def current_device() -> torch.device:
+    return detect_platform().current_device()
+
+
+def set_device(device_id: int):
+    return detect_platform().set_device(device_id)
+
+
+def device_count():
+    return detect_platform().device_count()

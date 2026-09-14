@@ -66,8 +66,22 @@ class BasePlatform(ABC):
     def is_cpu(self) -> bool:
         return self.torch_backend == "cpu"
 
-    def torch_device(self, device_id: int = 0) -> torch.device:
+    def torch_device(self, device_id: Optional[int] = None) -> torch.device:
+        if device_id is None:
+            return self.current_device()
         return torch.device(self.torch_backend, device_id)
+
+    def current_device(self) -> torch.device:
+        torch_backend = getattr(torch, self.torch_backend)
+        return self.torch_device(torch_backend.current_device())
+
+    def set_device(self, device_id: int):
+        torch_backend = getattr(torch, self.torch_backend)
+        torch_backend.set_device(device_id)
+
+    def device_count(self) -> int:
+        torch_backend = getattr(torch, self.torch_backend)
+        return torch_backend.device_count()
 
 
 class WallClockBenchmarkPlatform(BasePlatform):
@@ -156,11 +170,20 @@ class CPUPlatform(WallClockBenchmarkPlatform):
     def torch_device(self, device_id: int = 0) -> torch.device:
         return torch.device("cpu")
 
+    def current_device(self) -> torch.device:
+        return self.torch_device()
+
     def synchronize(
         self,
         device: Optional[Union[int, torch.device]] = None,
     ) -> None:
         pass
+
+    def set_device(self, device_id: int):
+        pass
+
+    def device_count(self) -> int:
+        return 1
 
 
 @register_platform(priority=10)
@@ -364,6 +387,24 @@ class GoogleTPUPlatform(BasePlatform):
 
         torch_xla.sync(wait=True)
 
+    def torch_device(self, device_id: Optional[int] = None) -> torch.device:
+        import torch_xla
+
+        return torch_xla.device(device_id)
+
+    def current_device(self) -> torch.device:
+        return self.torch_device()
+
+    def set_device(self, device_id: int):
+        import torch_xla
+
+        torch_xla.device(device_id)
+
+    def device_count(self) -> int:
+        import torch_xla
+
+        return torch_xla.device_count()
+
 
 @register_platform(priority=70)
 class AppleGPUPlatform(EventBenchmarkPlatform):
@@ -393,5 +434,14 @@ class AppleGPUPlatform(EventBenchmarkPlatform):
     ) -> None:
         torch.mps.synchronize()
 
-    def torch_device(self, device_id: int = 0) -> torch.device:
+    def torch_device(self, device_id: Optional[int] = None) -> torch.device:
         return torch.device("mps")
+
+    def current_device(self) -> torch.device:
+        return self.torch_device()
+
+    def set_device(self, device_id: int):
+        pass
+
+    def device_count(self) -> int:
+        return 1

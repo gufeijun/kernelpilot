@@ -1,18 +1,21 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import partial
+from typing import Optional
 
 from kpilot.dispatch.case import DispatchCase
+from kpilot.dispatch.dispatcher import (
+    CachingKernelDispatcher,
+    KernelDispatcher,
+    KernelLauncher,
+    PreloadedKernelDispatcher,
+)
 from kpilot.dispatch.store import (
-    CacheConfigStore,
     ConfigStore,
     get_config_store,
 )
-from kpilot.env import DISABLE_DEFAULT_HYPER_ARGS
 from kpilot.kernel.parameter import Argument, ParameterPrimitive
 from kpilot.kernel.spec import KernelFactory, KernelSpec
-from kpilot.logging import logger
-from kpilot.platform import detect_platform
 
 
 @dataclass
@@ -21,50 +24,45 @@ class KernelHandle:
     dispatch_cases: tuple[DispatchCase, ...]
     static_args: tuple[Argument, ...]
 
-    _config_store: ConfigStore = field(init=False)
+    _config_store: Optional[ConfigStore] = field(init=False, default=None)
     _kernel_fn: KernelFactory = field(init=False)
+    _dispatcher: Optional[KernelDispatcher] = field(init=False, default=None)
+    _default_launcher: Optional[KernelLauncher] = field(init=False, default=None)
 
     def __post_init__(self):
-        self._config_store = get_config_store()
-        if len(self.dispatch_cases) != 0:
-            self._config_store = CacheConfigStore(
-                raw_store=self._config_store,
-                kernel_handle=self,
-            )
         static_kwargs = {arg.name: arg.value for arg in self.static_args}
         self._kernel_fn = partial(self.spec.fn, **static_kwargs)
+        if self.spec.dispatch_key_fn is None:
+            hyper_kwargs = {arg.name: arg.value for arg in self.spec.default_hyper_args}
+            self._default_launcher = self._kernel_fn(**hyper_kwargs)
+            return
+
+        config_store = get_config_store()
+        self._config_store = config_store
+        if len(self.dispatch_cases) != 0:
+            self._dispatcher = PreloadedKernelDispatcher(
+                spec=self.spec,
+                static_args=self.static_args,
+                kernel_fn=self._kernel_fn,
+                config_store=config_store,
+                dispatch_cases=self.dispatch_cases,
+            )
+        else:
+            self._dispatcher = CachingKernelDispatcher(
+                spec=self.spec,
+                static_args=self.static_args,
+                kernel_fn=self._kernel_fn,
+                config_store=config_store,
+            )
 
     def __call__(self, *args, **kwargs):
-        dispatch_args = self._bind_dispatch_args(self.spec.dispatch_key_fn(*args, **kwargs))
-        hyper_args = self._bind_hyper_args(dispatch_args)
-        hyper_kwargs = {arg.name: arg.value for arg in hyper_args}
-        return self._kernel_fn(**hyper_kwargs)
+        dispatch_key_fn = self.spec.dispatch_key_fn
+        if dispatch_key_fn is None:
+            return self._default_launcher(*args, **kwargs)
 
-    def _bind_hyper_args(
-        self,
-        dispatch_args: tuple[Argument, ...],
-    ) -> tuple[Argument, ...]:
-        hyper_args, dispatch_rules = self._config_store.match(
-            backend=self.spec.backend.name,
-            device_identifier=detect_platform().device_identifier,
-            static_args=self.static_args,
-            hyper_params=self.spec.hyper_params,
-            dispatch_args=dispatch_args,
-        )
-        if hyper_args is not None:
-            return hyper_args
-        if DISABLE_DEFAULT_HYPER_ARGS:
-            raise ValueError(
-                f"{self.spec.orig_fn_name}: can not find configs for "
-                f"{dispatch_args} when {self.static_args}"
-            )
-        logger.warning(
-            f"{self.spec.orig_fn_name}: can not find matched configs "
-            f"for {dispatch_args} when {self.static_args}, "
-            "try to use fallback configs"
-        )
-        hyper_args = tuple(param.bind_value() for param in self.spec.hyper_params)
-        return hyper_args
+        dispatch_args = self._bind_dispatch_args(dispatch_key_fn(*args, **kwargs))
+        kernel_launcher = self._dispatcher.resolve(dispatch_args)
+        return kernel_launcher(*args, **kwargs)
 
     def _bind_dispatch_args(
         self,

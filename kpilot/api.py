@@ -20,6 +20,8 @@ from kpilot.kernel.parameter import (
 from kpilot.kernel.spec import DispatchKeyFn, KernelFactory, KernelSpec
 from kpilot.type import HyperVar, StaticVar
 
+_RESERVED_STATIC_PARAM_NAMES = frozenset({"dispatch_cases"})
+
 
 def _freeze_param_names(
     param_names: Sequence[str],
@@ -38,13 +40,12 @@ def _freeze_param_names(
     return frozen_param_names
 
 
-def _validate_no_variadic_params(sig: inspect.Signature):
-    if any(
-        param.kind == inspect.Parameter.VAR_KEYWORD
-        or param.kind == inspect.Parameter.VAR_POSITIONAL
-        for _, param in sig.parameters.items()
-    ):
-        raise ValueError("variadic parameters (*args and **kwargs) are not allowed")
+def _validate_param_kinds(sig: inspect.Signature):
+    for param in sig.parameters.values():
+        if param.kind == inspect.Parameter.POSITIONAL_ONLY:
+            raise ValueError("positional-only parameters are not allowed")
+        if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
+            raise ValueError("variadic parameters (*args and **kwargs) are not allowed")
 
 
 def _validate_unsupported_param_type(sig: inspect.Signature):
@@ -189,6 +190,14 @@ def _validate_non_empty_hyper_params(hyper_params: tuple[Parameter, ...]):
         raise ValueError("hyper params can not be empty")
 
 
+def _validate_reserved_static_param_names(static_params: tuple[Parameter, ...]):
+    reserved_names = _RESERVED_STATIC_PARAM_NAMES & {param.name for param in static_params}
+    if reserved_names:
+        raise ValueError(
+            f"static parameter names are reserved by KernelSpec.__call__: {reserved_names}"
+        )
+
+
 def _resolve_params(
     sig: inspect.Signature,
     static_params: Optional[Sequence[str]],
@@ -199,7 +208,7 @@ def _resolve_params(
     tuple[Parameter, ...],  # hyper
     tuple[Parameter, ...],  # dispatch
 ]:
-    _validate_no_variadic_params(sig)
+    _validate_param_kinds(sig)
     _validate_unsupported_param_type(sig)
 
     static_params, hyper_params = _validate_no_mixed_param_styles(
@@ -207,6 +216,7 @@ def _resolve_params(
         static_params,
         hyper_params,
     )
+    _validate_reserved_static_param_names(static_params)
     dispatch_params = _validate_no_duplicated_dispatch_params(
         dispatch_params,
         static_params,
@@ -261,6 +271,8 @@ def _resolve_autotune_configs(
 
 
 def _resolve_signature(fn: KernelFactory) -> inspect.Signature:
+    if "<locals>" in fn.__qualname__:
+        raise TypeError("kpilot kernel must be defined at module scope")
     sig = inspect.signature(fn)
 
     def parameter_annotations(): ...

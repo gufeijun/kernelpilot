@@ -1,3 +1,5 @@
+import importlib
+import sys
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -43,6 +45,7 @@ class KernelSpec:
     hyper_params: tuple[Parameter, ...]
     configs: tuple[tuple[ParameterPrimitive, ...], ...]
     dispatch_key_fn: Optional[DispatchKeyFn] = None
+    default_hyper_args: tuple[Argument, ...] = field(init=False)
 
     _static_param_name_set: frozenset[str] = field(
         init=False,
@@ -65,6 +68,28 @@ class KernelSpec:
         object.__setattr__(
             self, "_static_param_name_set", frozenset(param.name for param in self.static_params)
         )
+        object.__setattr__(
+            self,
+            "default_hyper_args",
+            tuple(param.bind_value() for param in self.hyper_params),
+        )
+
+    @staticmethod
+    def _restore(module_name: str, qualname: str) -> "KernelSpec":
+        module = sys.modules.get(module_name)
+        if module is None:
+            module = importlib.import_module(module_name)
+
+        target = module
+        for key in qualname.split("."):
+            target = getattr(target, key)
+
+        if not isinstance(target, KernelSpec):
+            raise TypeError(f"{module_name}.{qualname} is not a KernelSpec")
+        return target
+
+    def __reduce__(self):
+        return (self._restore, (self.fn.__module__, self.fn.__qualname__))
 
     def __call__(
         self,

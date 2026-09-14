@@ -1,13 +1,20 @@
+import threading
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Optional
+from dataclasses import dataclass
+from typing import Optional
 
 from kpilot.dispatch.rule import DispatchRule
 from kpilot.kernel.parameter import Argument, Parameter
 
-if TYPE_CHECKING:
-    from kpilot.kernel.handle import KernelHandle
-
 _config_store: Optional["ConfigStore"] = None
+_config_store_lock = threading.Lock()
+
+
+@dataclass
+class ConfigMeta:
+    create_at: float
+    latency_us: float
+    benchmark_method: str
 
 
 class ConfigStore(ABC):
@@ -18,28 +25,30 @@ class ConfigStore(ABC):
     @abstractmethod
     def get(
         self,
+        kernel_name: str,
         backend: str,
         device_identifier: str,
         static_args: tuple[Argument, ...],
-        hyper_params: tuple[Parameter, ...],
         dispatch_rules: dict[str, DispatchRule],
-        exact: bool = True,
     ) -> Optional[tuple[Argument, ...]]: ...
 
     @abstractmethod
     def put(
         self,
+        kernel_name: str,
         backend: str,
         device_identifier: str,
         static_args: tuple[Argument, ...],
         dispatch_rules: dict[str, DispatchRule],
         hyper_args: tuple[Argument, ...],
+        meta: Optional[ConfigMeta] = None,
         overwrite: bool = False,
     ) -> None: ...
 
     @abstractmethod
     def match(
         self,
+        kernel_name: str,
         backend: str,
         device_identifier: str,
         static_args: tuple[Argument, ...],
@@ -48,102 +57,23 @@ class ConfigStore(ABC):
     ) -> Optional[tuple[tuple[Argument, ...], tuple[DispatchRule, ...]]]: ...
 
 
-class DiskConfigStore(ConfigStore):
-    def __init__(self):
-        pass
-
-    def get(
-        self,
-        backend: str,
-        device_identifier: str,
-        static_args: tuple[Argument, ...],
-        hyper_params: tuple[Parameter, ...],
-        dispatch_rules: dict[str, DispatchRule],
-        exact: bool = True,
-    ) -> Optional[tuple[Argument, ...]]:
-        # TODO
-        pass
-
-    def put(
-        self,
-        backend: str,
-        device_identifier: str,
-        static_args: tuple[Argument, ...],
-        dispatch_rules: dict[str, DispatchRule],
-        hyper_args: tuple[Argument, ...],
-        overwrite: bool = False,
-    ) -> None:
-        # TODO
-        pass
-
-    def match(
-        self,
-        backend: str,
-        device_identifier: str,
-        static_args: tuple[Argument, ...],
-        hyper_params: tuple[Parameter, ...],
-        dispatch_args: tuple[Argument, ...],
-    ) -> Optional[tuple[tuple[Argument, ...], tuple[DispatchRule, ...]]]:
-        # TODO
-        pass
-
-
-class CacheConfigStore(ConfigStore):
-    def __init__(
-        self,
-        raw_store: ConfigStore,
-        kernel_handle: "KernelHandle",
-    ):
-        self._raw_store = raw_store
-        self._kernel_handle = kernel_handle
-
-    def get(
-        self,
-        backend: str,
-        device_identifier: str,
-        static_args: tuple[Argument, ...],
-        hyper_params: tuple[Parameter, ...],
-        dispatch_rules: dict[str, DispatchRule],
-        exact: bool = True,
-    ) -> Optional[tuple[Argument, ...]]:
-        """Should not called when using CacheConfigStore"""
-        raise NotImplementedError
-
-    def put(
-        self,
-        backend: str,
-        device_identifier: str,
-        static_args: tuple[Argument, ...],
-        dispatch_rules: dict[str, DispatchRule],
-        hyper_args: tuple[Argument, ...],
-        overwrite: bool = False,
-    ) -> None:
-        """Should not called when using CacheConfigStore"""
-        raise NotImplementedError
-
-    def match(
-        self,
-        backend: str,
-        device_identifier: str,
-        static_args: tuple[Argument, ...],
-        hyper_params: tuple[Parameter, ...],
-        dispatch_args: tuple[Argument, ...],
-    ) -> Optional[tuple[tuple[Argument, ...], tuple[DispatchRule, ...]]]:
-        # TODO
-        pass
-
-
-def setup_config_store(store: Optional[ConfigStore]):
+def setup_config_store(store: ConfigStore) -> None:
     global _config_store
-    if store is not None:
+    if not isinstance(store, ConfigStore):
+        raise TypeError(f"store must be ConfigStore, but got {type(store).__name__}")
+
+    with _config_store_lock:
+        if _config_store is not None:
+            raise RuntimeError("config store has already been initialized")
         _config_store = store
-        return
-    if _config_store is None:
-        _config_store = DiskConfigStore()
 
 
 def get_config_store() -> ConfigStore:
     global _config_store
     if _config_store is None:
-        _config_store = DiskConfigStore()
+        with _config_store_lock:
+            if _config_store is None:
+                from kpilot.dispatch.disk import DiskConfigStore
+
+                _config_store = DiskConfigStore()
     return _config_store

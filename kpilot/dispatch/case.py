@@ -1,8 +1,42 @@
+import copy
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Callable, Union
 
+import torch
+
 from kpilot.dispatch.rule import DispatchRule
+from kpilot.platform import current_device
+
+
+def _map_object(obj, target_type, fn: Callable[[Any], Any]):
+    if isinstance(obj, target_type):
+        return fn(obj)
+    if isinstance(obj, list):
+        return [_map_object(x, target_type, fn) for x in obj]
+    if isinstance(obj, tuple):
+        return tuple(_map_object(x, target_type, fn) for x in obj)
+    if isinstance(obj, dict):
+        return {k: _map_object(v, target_type, fn) for k, v in obj.items()}
+    return obj
+
+
+def _clone_object(obj):
+    if isinstance(obj, torch.Tensor):
+        return obj.clone(memory_format=torch.preserve_format)
+    if isinstance(obj, list):
+        return [_clone_object(x) for x in obj]
+    if isinstance(obj, tuple):
+        return (_clone_object(x) for x in obj)
+    if isinstance(obj, dict):
+        return {_clone_object(k): _clone_object(v) for k, v in obj.items()}
+    return copy.deepcopy(obj)
+
+
+@dataclass
+class _SerializableTensor:
+    data: torch.Tensor
+    on_cpu: bool
 
 
 @dataclass
@@ -12,6 +46,40 @@ class CallArgs:
 
     def call(self, fn: Callable):
         return fn(*self.args, **self.kwargs)
+
+    def clone(self) -> "CallArgs":
+        return CallArgs(
+            args=_clone_object(self.args),
+            kwargs=_clone_object(self.kwargs),
+        )
+
+    def get_state(self):
+        # TODO: Preserve tensor aliases and shared storage/view relationships.
+        def serialize(x: torch.Tensor) -> _SerializableTensor:
+            on_cpu = x.device.type == "cpu"
+            return _SerializableTensor(
+                data=x.cpu(),
+                on_cpu=on_cpu,
+            )
+
+        return (
+            _map_object(self.args, torch.Tensor, serialize),
+            _map_object(self.kwargs, torch.Tensor, serialize),
+        )
+
+    @classmethod
+    def from_state(cls, state):
+        args, kwargs = state
+
+        def deserialize(x: _SerializableTensor) -> torch.Tensor:
+            if not x.on_cpu:
+                x.data = x.data.to(current_device())
+            return x.data
+
+        return cls(
+            args=_map_object(args, _SerializableTensor, deserialize),
+            kwargs=_map_object(kwargs, _SerializableTensor, deserialize),
+        )
 
 
 RawCallArgs = tuple[Sequence[Any], dict[str, Any]]
@@ -50,7 +118,7 @@ class DispatchCase:
     def get_hash_key(self) -> DispatchCaseKey:
         return self._hash_key
 
-    def get_autotune_args(self) -> CallArgs:
+    def get_autotune_inputs(self) -> CallArgs:
         result = self.autotune_argument_provider()
         if isinstance(result, CallArgs):
             return result
