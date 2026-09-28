@@ -81,19 +81,67 @@ class DispatchIndexer:
     specificity; their insertion order is the final deterministic tie-breaker.
     """
 
+    def __init__(self) -> None:
+        self.dispatch_rules_launcher = []
+
+    def _match_rule(
+        self,
+        dispatch_args: tuple[Argument, ...],
+        dispatch_rules: dict[str, DispatchRule]
+    ) -> bool:
+        if len(dispatch_args) != len(dispatch_rules):
+            return False
+        for dispatch_arg in dispatch_args:
+            try:
+                dispatch_rule = dispatch_rules[dispatch_arg.name]
+            except KeyError:
+                return False
+            if not dispatch_rule.satisfied(dispatch_arg.value):
+                return False
+        return True
+
+    def _get_match_score(
+        self,
+        dispatch_args: tuple[Argument, ...],
+        dispatch_rules: dict[str, DispatchRule]
+    ) -> tuple[int, tuple, int, tuple]:
+        """Return a tuple representing the ranking of the rule. Larger tuples are better."""
+        exact_positions = []
+        range_positions = []
+        for idx, dispatch_arg in enumerate(dispatch_args):
+            rule_kind = dispatch_rules[dispatch_arg.name].kind
+            if rule_kind == "exact":
+                exact_positions.append(-idx)
+            elif rule_kind == "range":
+                range_positions.append(-idx)
+        return (
+            len(exact_positions),
+            tuple(exact_positions),
+            len(range_positions),
+            tuple(range_positions)
+        )
+
     def insert(
         self,
         dispatch_rules: dict[str, DispatchRule],
         launcher: KernelLauncher,
     ) -> None:
         """Add a launcher and its complete set of per-parameter rules."""
-        # TODO
-        raise NotImplementedError()
+        self.dispatch_rules_launcher.append((dispatch_rules, launcher))
 
     def lookup(self, dispatch_args: tuple[Argument, ...]) -> Optional[KernelLauncher]:
         """Return the highest-priority matching launcher, or ``None``."""
-        # TODO
-        raise NotImplementedError()
+        satisfied_rules = []
+        for dispatch_rules, launcher in self.dispatch_rules_launcher:
+            if self._match_rule(dispatch_args, dispatch_rules):
+                satisfied_rules.append((dispatch_rules, launcher))
+        if len(satisfied_rules) == 0:
+            return None
+        satisfied_rules.sort(
+            key=lambda item: self._get_match_score(dispatch_args, item[0]),
+            reverse=True,
+        )
+        return satisfied_rules[0][1]
 
 
 @dataclass

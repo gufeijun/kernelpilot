@@ -17,7 +17,7 @@ def get_all_primitive_types() -> tuple[str, ...]:
 @dataclass(frozen=True)
 class Argument:
     name: str
-    value: ParameterPrimitive
+    value: int
 
     def __eq__(self, other) -> bool:
         return (
