@@ -1,0 +1,16 @@
+# Generated proposal and build directory
+build/
+*.pdf
+
+# LaTeX / BibTeX / latexmk / Tectonic intermediates
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc

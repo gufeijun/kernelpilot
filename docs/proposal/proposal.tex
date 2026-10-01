@@ -1,0 +1,130 @@
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage[accepted]{mlsys2024}
+
+\hypersetup{
+  pdfauthor={Feijun Gu, Haonan Wang, Terence Wang},
+  pdfsubject={Project Proposal}
+}
+
+\newcommand{\system}{\textsc{KernelPilot}}
+\mlsystitlerunning{KernelPilot}
+
+\begin{document}
+
+\twocolumn[
+\mlsystitle{KernelPilot: A Unified Framework for Autotuning and Runtime Dispatch of Heterogeneous Kernels}
+
+\begin{center}
+\small
+\mbox{\textbf{Feijun Gu} (\texttt{feijung@andrew.cmu.edu})}
+\qquad
+\mbox{\textbf{Haonan Wang} (\texttt{haonanwa@andrew.cmu.edu})}\par\vspace{0.35em}
+\mbox{\textbf{Terence Wang} (\texttt{tianyan4@andrew.cmu.edu})}
+\end{center}
+
+\mlsyskeywords{LLM systems, kernel autotuning, runtime dispatch, heterogeneous accelerators}
+
+\vskip 0.18in
+\begin{abstract}
+LLM inference increasingly depends on hand-written kernels whose best configurations vary across input shapes, execution modes, and accelerator features. Although the autotuners built into kernel DSLs are effective, production teams still maintain separate tuning scripts, kernel caches, and shape- and accelerator-aware dispatch code. We propose \system, a backend-independent framework that unifies kernel declaration, offline tuning, persistent configuration storage, and automated runtime dispatch across Triton, JAX Pallas, TileLang, and CUDA JIT backends. We will also implement a constant-aware mechanism that bridges runtime flexibility and static-shape specialization. When runtime dimensions such as batch size or sequence length become fixed, as in CUDA Graph execution, \system{} can compile and tune a specialized kernel for that bucket.
+\end{abstract}
+]
+
+\section{Motivation and System Challenges}
+
+High-performance kernels typically expose internal tuning parameters that critically affect performance, including block tile sizes, thread counts, pipeline stages, and layouts. The best configuration is usually selected by benchmarking an empirical set of candidate parameter combinations. Even for the same kernel, however, the optimum can vary substantially across input shapes and hardware accelerators. Engineers therefore partition the input-shape space into regions, tune a configuration for each region, and maintain shape-dependent runtime dispatch logic.
+
+\subsection{Cross-DSL and Cross-Accelerator Fragmentation}
+
+Kernel DSLs and hardware backends provide very different workflows for compilation, launch, benchmarking, and autotuning. Their tuning capabilities also vary: some expose only limited built-in search interfaces, whereas others require developers to define candidate configurations and implement the entire measurement loop.
+
+This fragmentation makes it difficult to express a tuning problem consistently: which parameters are fixed by the model, which should be searched, what candidates should be considered, and which runtime dimensions determine dispatch. Adding a kernel language or hardware platform often requires rebuilding much of the autotuning and configuration-management infrastructure. \system{} addresses this challenge through a unified abstraction that is decoupled from any specific kernel DSL or accelerator backend.
+
+\subsection{The Tuning-to-Deployment Gap}
+
+Offline tuning and online deployment commonly follow separate execution paths. Engineers write kernel-specific tuning scripts, benchmark predefined shapes, and manually encode each winning configuration into a production dispatcher. Tuning artifacts consequently become hard-coded implementation details rather than reusable data. This disconnect makes the system difficult to evolve and increases long-term validation and maintenance costs.
+
+Heterogeneous hardware amplifies the problem. Different backends require different configurations, and devices within one accelerator family can still differ in compute capability, memory bandwidth, and other architectural properties. As support expands, a hand-written dispatcher grows into a deeply nested combination of conditions over backend, device model, input shape, and kernel parameters. Such code is difficult to validate, update, and roll back safely. \system{} instead uses the same kernel declaration, configuration store, and dispatch semantics during both tuning and production execution.
+
+\subsection{Static Tuning Sets Versus Dynamic Workloads}
+
+A predefined set of representative shapes is useful for benchmarking but may not reflect a production workload. Applications can exhibit very different batch sizes, sequence lengths, and boundary cases. Even when two applications invoke the same kernel, their frequently occurring regions of the shape space may have little or no overlap.
+
+An autotuning framework should therefore let users define their own dispatch dimensions and shape regions instead of restricting tuning to shapes selected by kernel developers. Beyond user-defined regions, \system{} aims to make dispatch-space construction automatic: by observing execution traces from real applications, it will identify frequently occurring shape regions and derive practical dispatch boundaries, reducing manual partitioning effort.
+
+\subsection{Runtime Generality Versus Static Specialization}
+
+CUDA Graphs are widely used in inference and training. Within a captured graph bucket, dimensions such as batch size and sequence length are fixed. Those values create compile-time specialization opportunities: a kernel can be specialized for the bucket and tuned with configurations better suited to its exact shape.
+
+Kernel implementations, however, are typically developed in advance by infrastructure teams, whereas application teams own the actual bucket definitions. Requiring application developers to restructure deployment around low-level kernel variables is impractical. Conversely, a prebuilt operator that exposes only a generic implementation loses optimization opportunities from fixed bucket shapes. \system{} will bridge this gap with constant-aware dispatch: exact runtime rules expose fixed values to the kernel factory, which can compile and tune bucket-specialized implementations without requiring application-specific kernel rewrites.
+
+\section{Related Work and Positioning}
+
+\textbf{DSL-local tuning.} Triton's open-source \texttt{@autotune} benchmarks user configurations when a key changes and supports pruning and state reset~\cite{tillet2019}. TileLang provides parallel compilation, validation, benchmarking, and caching~\cite{tilelang}. Open-source JAX Pallas targets GPU and TPU through Mosaic GPU and Mosaic, respectively, and exposes low-level control over memory movement and pipelining~\cite{pallas}. These systems provide strong baselines, but their compilation, configuration, and cache mechanisms belong to different host runtimes.
+
+\textbf{Compiler search.} Open-source Ansor learns a cost model over generated tensor programs~\cite{ansor}, while TVM MetaSchedule composes probabilistic schedule transformations and records measurements in a database~\cite{metaschedule}. They search richer compiler-generated spaces; \system{} instead makes expert-written kernels and their configuration spaces reusable across DSLs and production dispatch environments.
+
+\textbf{Framework and vendor selection.} TorchInductor's \texttt{max-autotune} profiles alternatives from ATen, Triton, CUTLASS, and target-dependent templates~\cite{pytorch2}. Vendor libraries also provide highly optimized but hardware- and operator-specific selection. \system{} is complementary: it can treat these implementations as candidates while making selection rules, measurements, and deployment artifacts explicit and portable.
+
+\section{System Design and Research Directions}
+
+We will first complete Triton, TileLang, and Pallas adapters, versioned JSON storage, deterministic rule matching, and correctness tests. We will then add parallel search, a CUDA JIT backend, and multi-device kernel autotuning. In parallel, we will implement dependency-free generation of specialized \texttt{if/else} dispatch code to eliminate \system{} overhead in eager execution, and develop trace-driven discovery of useful dispatch regions. Finally, we will integrate \system{} with Triton operators in SGLang or vLLM and evaluate end-to-end inference performance, including constant-aware specialization for CUDA Graph buckets.
+
+\section{Evaluation Methodology}
+
+We evaluate \system{} from two perspectives: development efficiency and consistency, and runtime performance.
+
+\subsection{Portability and Engineering Efficiency}
+
+We will test whether \system{} provides one workflow for offline tuning and online deployment. For representative kernels implemented in different DSLs and targeting different accelerators, we will use the same kernel specification and configuration space to run offline autotuning, persist results, construct runtime dispatch rules, and directly deploy the resulting launcher in application code.
+
+We will compare this workflow with the conventional approach, in which kernel-specific tuning scripts, configuration databases, and runtime dispatch logic are maintained separately. We will measure duplicated or backend-specific code, the number of manually maintained dispatch paths, and the degree to which kernel definitions and tuning artifacts are reused between tuning and production. We will also document the engineering changes required to add a DSL or hardware backend, testing whether \system{} reduces integration and maintenance complexity.
+
+\subsection{Kernel and End-to-End Performance}
+
+At the single-kernel level, we will evaluate representative kernels across multiple platforms and DSLs, including Triton, TileLang, and JAX Pallas. For each kernel and input-shape distribution, we will compare configurations selected by \system{} against those selected by the DSL's native autotuner. Device execution time will show whether a unified abstraction can recover performance comparable to native tuning.
+
+We will separately measure runtime dispatch overhead: the costs of extracting dispatch keys, matching rules, looking up cached launchers, and invoking the selected kernel. We will report absolute dispatch latency and its fraction of total kernel latency, particularly for small kernels where host-side overhead is significant. We will compare the Python dispatcher, the planned C++ fast path, and dependency-free generated \texttt{if/else} dispatch.
+
+Finally, we will integrate \system{} with existing SGLang or vLLM operators and evaluate end-to-end serving performance. We will measure operator latency and request latency under representative workloads. CUDA Graph experiments will focus on buckets where batch size or sequence length is fixed. We hypothesize that constant-aware dispatch and bucket-specific specialization can select and compile more efficient kernels than generic runtime dispatch. We will compare against the original SGLang or vLLM implementation and attribute improvements through ablations of specialization, autotuning, and dispatch.
+
+\section{Team Responsibilities}
+
+\textbf{Feijun Gu} conducted the initial study, designed the overall \system{} architecture, and implemented its current components: the annotation-driven kernel API and parameter model; unified hardware and DSL abstractions; CPU and accelerator detection; wall-clock, event, graph, and XLA benchmark paths; multiprocessing autotuning; dispatch-rule types; and the preloaded and caching dispatcher flows. Feijun will next generate dependency-free \texttt{if/else} dispatch code to eliminate eager-mode \system{} overhead.
+
+\textbf{Haonan Wang} will design the persistent representation of kernel configurations, implement the persistent configuration store, and build an in-memory rule-based index for efficient Python dispatch lookup. Haonan will then reimplement the performance-critical dispatch path as a C++ extension. Time permitting, Haonan will add a CUDA JIT backend.
+
+\textbf{Terence Wang} will design algorithms that use execution traces or real application workloads to discover effective dispatch shape regions and tune configurations for those regions. Terence will also lead cross-platform kernel testing and end-to-end evaluation in SGLang or vLLM.
+
+\section{Project Milestones}
+
+\textbf{M1 -- Initial end-to-end workflow (by Oct.~11).} Complete the annotation-driven kernel API, unified hardware and DSL abstractions, parameter validation, benchmarking and autotuning, runtime dispatch, and an end-to-end Triton/GPU path with tests.
+
+\textbf{M2 -- Persistent and low-overhead dispatch (by Oct.~25).} Complete persistent storage for dispatch regions and configurations, an in-memory rule-based dispatch index, dependency-free generated \texttt{if/else} dispatch, and initial C++ fast paths. Develop TileLang, Pallas, and CUDA JIT support in parallel where feasible.
+
+\textbf{M3 -- Mid-term evaluation (by Nov.~4).} Complete multi-platform smoke tests, obtain preliminary single-kernel tuning and performance results, measure initial dispatch overhead, and prepare the mid-term report.
+
+\textbf{M4 -- Workload-aware dispatch regions (Nov.~5--22).} Develop algorithms that use execution traces or real workloads to discover effective dispatch regions and tune configurations for them, while completing cross-platform comparisons against native autotuners.
+
+\textbf{M5 -- End-to-end integration (Nov.~23--Dec.~6).} Integrate \system{} with representative SGLang or vLLM operators, evaluate constant-aware specialization for CUDA Graph buckets, complete end-to-end latency and dispatch-overhead experiments, and prepare the final report.
+
+\newpage
+\section{Compute and Infrastructure Requirements}
+
+Development will primarily target NVIDIA GPUs and Google TPUs, the main platforms for implementing and validating \system{}'s tuning, dispatch, and backend abstractions. We estimate approximately 100 NVIDIA GPU-hours and 100 TPU-hours for development, debugging, autotuning experiments, and repeated performance validation.
+
+We will also require temporary access to a multi-GPU machine to validate multiprocessing and multi-device parallel autotuning. This usage will be limited to short validation runs rather than sustained large-scale experiments.
+
+During evaluation, we will extend testing to additional heterogeneous accelerators when available, including AMD GPUs, Alibaba PPUs, Huawei Ascend NPUs, and other supported platforms. These devices will mainly be used for kernel compatibility and correctness validation rather than extensive autotuning or end-to-end experiments. We expect the requirement on each additional platform to remain below 10 device-hours.
+
+{\small
+\bibliography{references}
+\bibliographystyle{mlsys2024}
+}
+
+\end{document}
