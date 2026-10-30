@@ -300,10 +300,10 @@ def _resolve_signature(fn: KernelFactory) -> inspect.Signature:
 """
 Example:
 
+# 1. First way to define a kpilot kernel
 import kpilot as kp
 
-# 1. First way to define a kpilot kernel
-@kpilot.kernel(
+@kp.kernel(
     name="triton_gemm",
     backend="triton",
     static_params=["N", "K"],
@@ -319,12 +319,12 @@ def gemm(
     BLOCK_K: int=32,
     num_warps: int=4,
 ):
-    @triton.jit
+    @kp.triton_jit(M=kp.get_specialized_value("M"))
     def gemm_kernel(
         a_ptr,
         b_ptr,
         c_ptr,
-        M: tl.constexpr,
+        M,
         N: tl.constexpr,
         K: tl.constexpr,
         BLOCK_M: tl.constexpr,
@@ -335,6 +335,28 @@ def gemm(
     def launcher(a, b):
         ...
     return launcher
+
+kernel = gemm(
+    N=1024,
+    K=512,
+    dispatch_cases=[
+        DispatchCase(
+            rules: {
+                "M": ExactRule(128),
+            }
+        ),
+        DispatchCase(
+            rules: {
+                "M": RangeRule(0, 128, upper_exclusive=True)
+            }
+        )
+    ]
+)
+
+x = torch.randn((10, 512))
+w = torch.randn((1024, 512))
+y = kernel(x, w)
+
 
 # 2. Second way to define a kpilot kernel
 @kpilot.kernel(
