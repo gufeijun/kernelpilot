@@ -7,7 +7,7 @@ from typing import Any, Callable, Optional
 
 from kpilot.dispatch.case import DispatchCase
 from kpilot.dispatch.context import specialize_values
-from kpilot.dispatch.rule import DispatchRule
+from kpilot.dispatch.index import DispatchIndexer
 from kpilot.dispatch.store import ConfigMeta, ConfigStore
 from kpilot.env import (
     KPILOT_DISABLE_DEFAULT_HYPER_ARGS,
@@ -41,59 +41,6 @@ class KernelDispatcher(ABC):
         self,
         dispatch_args: tuple[Argument, ...],
     ) -> KernelLauncher: ...
-
-
-class DispatchIndexer:
-    """Index launchers by dispatch rules and resolve the best matching one.
-
-    A case matches only when every rule in that case is satisfied by the
-    corresponding dispatch argument. Parameter correspondence must be based on
-    ``Argument.name``; the iteration order of ``dispatch_rules`` is irrelevant.
-    When priorities are tied, parameter order is the order of ``dispatch_args``.
-
-    Matching cases are ranked by rule specificity as follows:
-
-    1. Prefer the case with more ``ExactRule`` entries.
-    2. If the number of exact rules is equal, an exact rule on an earlier
-       dispatch parameter wins.
-    3. If exact-rule priority is still tied, prefer the case with more
-       ``RangeRule`` entries.
-    4. If the number of range rules is equal, a range rule on an earlier
-       dispatch parameter wins.
-    5. ``AnyRule`` is the final fallback.
-
-    For example, given dispatch parameters ``[T, B]``, matching rule-kind
-    patterns have the following order, from highest to lowest priority::
-
-        [Exact(T), Exact(B)]
-        [Exact(T), Range(B)]
-        [Exact(T), Any(B)]
-        [Range(T), Exact(B)]
-        [Any(T), Exact(B)]
-        [Range(T), Range(B)]
-        [Range(T), Any(B)]
-        [Any(T), Range(B)]
-        [Any(T), Any(B)]
-
-    In particular, ``[Exact(T), Range(B)]`` wins over
-    ``[Range(T), Exact(B)]`` because both contain one exact rule and ``T``
-    appears before ``B``. Cases with the same rule-kind pattern have equal
-    specificity; their insertion order is the final deterministic tie-breaker.
-    """
-
-    def insert(
-        self,
-        dispatch_rules: dict[str, DispatchRule],
-        launcher: KernelLauncher,
-    ) -> None:
-        """Add a launcher and its complete set of per-parameter rules."""
-        # TODO
-        raise NotImplementedError()
-
-    def lookup(self, dispatch_args: tuple[Argument, ...]) -> Optional[KernelLauncher]:
-        """Return the highest-priority matching launcher, or ``None``."""
-        # TODO
-        raise NotImplementedError()
 
 
 @dataclass
