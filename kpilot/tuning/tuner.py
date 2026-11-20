@@ -44,16 +44,33 @@ def _do_tune_task(
     start_time = time.perf_counter()
     best_result = None
     best_hyper_config = None
+    last_error = None
 
     for config_index, hyper_config in enumerate(task.spec.configs, start=1):
         hyper_args = {
             param.name: value for param, value in zip(task.spec.hyper_params, hyper_config)
         }
-        with specialize_values(task.rules):
-            launcher = fn(**hyper_args)
+        try:
+            with specialize_values(task.rules):
+                launcher = fn(**hyper_args)
 
-        wrapper = partial(autotune_inputs.call, launcher)
-        result = platform.benchmark(wrapper)
+            wrapper = partial(autotune_inputs.call, launcher)
+            result = platform.benchmark(wrapper)
+        except Exception as exc:
+            last_error = exc
+            logger.warning(
+                "[kpilot][tune] kernel=%s device=%s config=%d/%d "
+                "static_args=%s dispatch_rules=%s hyper_args=%s failed; skipping",
+                task.spec.kernel_name,
+                device,
+                config_index,
+                config_count,
+                task.static_args,
+                task.rules,
+                hyper_args,
+                exc_info=True,
+            )
+            continue
         if best_result is None or result.latency_us < best_result.latency_us:
             best_result = result
             best_hyper_config = hyper_config
@@ -81,6 +98,10 @@ def _do_tune_task(
         )
 
     if best_hyper_config is None:
+        if last_error is not None:
+            raise RuntimeError(
+                f"{task.spec.kernel_name}: all {config_count} autotune configs failed"
+            ) from last_error
         raise RuntimeError(f"{task.spec.kernel_name}: no autotune configs")
 
     return tuple(
