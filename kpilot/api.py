@@ -3,15 +3,9 @@ from collections.abc import Sequence
 from typing import (
     Callable,
     Optional,
-    Union,
     get_type_hints,
 )
 
-from kpilot.backend import (
-    KernelBackend,
-    KernelBackendStr,
-    get_backend,
-)
 from kpilot.kernel.parameter import (
     Parameter,
     ParameterPrimitive,
@@ -227,16 +221,6 @@ def _resolve_params(
     return static_params, hyper_params, dispatch_params
 
 
-def _resolve_backend(backend: Union[KernelBackendStr, KernelBackend]) -> KernelBackend:
-    if isinstance(backend, str):
-        backend = get_backend(backend)
-        if backend is None:
-            raise ValueError(f"unsupported backend: {backend}")
-    elif not isinstance(backend, KernelBackend):
-        raise ValueError(f"unknow input backend type: {backend}")
-    return backend
-
-
 def _resolve_dispatch_meta(
     dispatch_meta: Optional[tuple[Sequence[str], DispatchKeyFn]],
 ) -> tuple[tuple[str, ...], Optional[DispatchKeyFn]]:
@@ -380,7 +364,7 @@ def gemm(
 def kernel(
     *,
     name: str,
-    backend: Union[KernelBackendStr, KernelBackend],
+    backend: str,
     configs: Sequence[Sequence[ParameterPrimitive]],
     hyper_params: Optional[Sequence[str]] = None,
     static_params: Optional[Sequence[str]] = None,
@@ -388,6 +372,8 @@ def kernel(
 ) -> Callable[[KernelFactory], KernelSpec]:
     if not isinstance(name, str) or not name:
         raise TypeError("name must be non-empty str")
+    if not isinstance(backend, str) or not backend:
+        raise TypeError("backend must be non-empty str")
 
     dispatch_params, dispatch_key_fn = _resolve_dispatch_meta(dispatch_meta)
 
@@ -404,7 +390,6 @@ def kernel(
 
         try:
             sig = _resolve_signature(fn)
-            resolved_backend = _resolve_backend(backend)
             (resolved_static_params, resolved_hyper_params, resolved_dispatch_params) = (
                 _resolve_params(
                     sig,
@@ -418,7 +403,7 @@ def kernel(
                 fn=fn,
                 kernel_name=name,
                 orig_fn_name=fn_name,
-                backend=resolved_backend,
+                backend=backend,
                 static_params=resolved_static_params,
                 dispatch_params=resolved_dispatch_params,
                 hyper_params=resolved_hyper_params,

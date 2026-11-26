@@ -10,7 +10,6 @@ from typing import (
     Protocol,
 )
 
-from kpilot.backend import KernelBackend
 from kpilot.kernel.parameter import (
     Argument,
     Parameter,
@@ -39,7 +38,7 @@ class KernelSpec:
     fn: KernelFactory
     kernel_name: str
     orig_fn_name: str
-    backend: KernelBackend
+    backend: str
     static_params: tuple[Parameter, ...]
     dispatch_params: tuple[Parameter, ...]
     hyper_params: tuple[Parameter, ...]
