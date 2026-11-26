@@ -303,7 +303,7 @@ def gemm(
     BLOCK_K: int=32,
     num_warps: int=4,
 ):
-    @kp.triton_jit(M=kp.get_specialized_value("M"))
+    @kp.triton_jit(M="M")
     def gemm_kernel(
         a_ptr,
         b_ptr,

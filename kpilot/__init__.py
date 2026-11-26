@@ -6,6 +6,7 @@ from .dispatch.store import (
     get_config_store,
     setup_config_store,
 )
+from .integrations import tilelang_dim, triton_jit
 from .logging import logger
 from .platform import (
     BasePlatform,
@@ -17,6 +18,8 @@ from .type import HyperVar, StaticVar
 
 __all__ = [
     "kernel",
+    "tilelang_dim",
+    "triton_jit",
     "ConfigStore",
     "get_config_store",
     "get_specialized_value",
