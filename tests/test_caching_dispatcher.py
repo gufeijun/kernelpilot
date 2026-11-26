@@ -14,7 +14,7 @@ class CachingDispatcherTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.store = DiskConfigStore(root=self.temp.name)
+        self.store = DiskConfigStore(read_dir=self.temp.name)
         self.identity = ("gemm", "triton", "test_device")
         self.params = (Parameter("choice", int),)
         spec = SimpleNamespace(
