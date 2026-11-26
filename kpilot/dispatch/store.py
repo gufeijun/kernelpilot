@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from kpilot.dispatch.rule import DispatchRule
-from kpilot.kernel.parameter import Argument, Parameter
+from kpilot.kernel.parameter import Argument
 
 _config_store: Optional["ConfigStore"] = None
 _config_store_lock = threading.Lock()
@@ -17,10 +17,15 @@ class ConfigMeta:
     benchmark_method: str
 
 
+@dataclass
+class KernelConfig:
+    dispatch_rules: dict[str, DispatchRule]
+    hyper_args: tuple[Argument, ...]
+    meta: Optional[ConfigMeta] = None
+
+
 class ConfigStore(ABC):
-    """
-    get/put/match must ensure multi-processes/multi-threads safe
-    """
+    """Persistence interface. Runtime indexes and caches belong to dispatchers."""
 
     @abstractmethod
     def get(
@@ -43,18 +48,20 @@ class ConfigStore(ABC):
         hyper_args: tuple[Argument, ...],
         meta: Optional[ConfigMeta] = None,
         overwrite: bool = False,
-    ) -> None: ...
+    ) -> bool:
+        """Return whether the configuration was written; False means create-only skipped it."""
+        ...
 
     @abstractmethod
-    def match(
+    def load_all(
         self,
         kernel_name: str,
         backend: str,
         device_identifier: str,
         static_args: tuple[Argument, ...],
-        hyper_params: tuple[Parameter, ...],
-        dispatch_args: tuple[Argument, ...],
-    ) -> Optional[tuple[tuple[Argument, ...], tuple[DispatchRule, ...]]]: ...
+    ) -> tuple[KernelConfig, ...]:
+        """Read all configurations for one static group, in insertion order."""
+        ...
 
 
 def setup_config_store(store: ConfigStore) -> None:

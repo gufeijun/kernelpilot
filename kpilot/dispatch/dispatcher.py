@@ -1,4 +1,3 @@
-import threading
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -8,7 +7,8 @@ from typing import Any, Callable, Optional
 from kpilot.dispatch.case import DispatchCase
 from kpilot.dispatch.context import specialize_values
 from kpilot.dispatch.index import DispatchIndexer
-from kpilot.dispatch.store import ConfigMeta, ConfigStore
+from kpilot.dispatch.rule import DispatchRule
+from kpilot.dispatch.store import ConfigMeta, ConfigStore, KernelConfig
 from kpilot.env import (
     KPILOT_DISABLE_DEFAULT_HYPER_ARGS,
     KPILOT_TUNE_MODE,
@@ -27,9 +27,7 @@ KernelLauncher = Callable[..., Any]
 
 @dataclass
 class KernelDispatcher(ABC):
-    """
-    resolve must ensure multi-processes/multi-threads safe
-    """
+    """Callers must serialize access to dispatchers and their config store."""
 
     spec: KernelSpec
     static_args: tuple[Argument, ...]
@@ -165,51 +163,108 @@ class PreloadedKernelDispatcher(KernelDispatcher):
 
 @dataclass
 class CachingKernelDispatcher(KernelDispatcher):
-    _indexer: DispatchIndexer = field(
-        init=False,
-        default_factory=DispatchIndexer,
-    )
-    _lock: threading.Lock = field(
+    """Own the full configuration index and lazily constructed launchers."""
+
+    _launchers: dict[
+        frozenset[tuple[str, DispatchRule]], tuple[tuple[Argument, ...], KernelLauncher]
+    ] = field(
         init=False,
         repr=False,
-        default_factory=threading.Lock,
+        default_factory=dict,
     )
+
+    _indexer: Optional[DispatchIndexer] = field(init=False, default=None, repr=False)
+
+    _configs: dict[frozenset[tuple[str, DispatchRule]], KernelConfig] = field(
+        init=False, default_factory=dict, repr=False
+    )
+
+    def _bind_config(self, config: KernelConfig) -> Optional[KernelConfig]:
+        params = self.spec.hyper_params
+        values = {arg.name: arg.value for arg in config.hyper_args}
+        if set(values) != {param.name for param in params}:
+            return None
+        if any(type(values[param.name]) is not param.dtype for param in params):
+            return None
+        return KernelConfig(
+            dict(config.dispatch_rules),
+            tuple(param.bind_value(values[param.name]) for param in params),
+            config.meta,
+        )
+
+    def _load_configs(self) -> DispatchIndexer:
+        loaded = self.config_store.load_all(
+            kernel_name=self.spec.kernel_name,
+            backend=self.spec.backend.name,
+            device_identifier=detect_platform().device_identifier,
+            static_args=self.static_args,
+        )
+        index = DispatchIndexer()
+        configs = {}
+        for raw_config in loaded:
+            config = self._bind_config(raw_config)
+            if config is not None:
+                configs[frozenset(config.dispatch_rules.items())] = config
+                index.insert(config.dispatch_rules, lambda config=config: config)
+        self._configs = configs
+        return index
+
+    def put(
+        self,
+        dispatch_rules: dict[str, DispatchRule],
+        hyper_args: tuple[Argument, ...],
+        meta: Optional[ConfigMeta] = None,
+        overwrite: bool = False,
+    ) -> None:
+        """Persist first, then update the loaded index without reloading disk configs."""
+        config = self._bind_config(KernelConfig(dispatch_rules, hyper_args, meta))
+        if config is None:
+            raise ValueError("hyper_args do not match the kernel's hyperparameters")
+        written = self.config_store.put(
+            kernel_name=self.spec.kernel_name,
+            backend=self.spec.backend.name,
+            device_identifier=detect_platform().device_identifier,
+            static_args=self.static_args,
+            dispatch_rules=dispatch_rules,
+            hyper_args=hyper_args,
+            meta=meta,
+            overwrite=overwrite,
+        )
+        if not written or self._indexer is None:
+            return
+        key = frozenset(config.dispatch_rules.items())
+        existing = self._configs.get(key)
+        if existing is not None:
+            # The index already references this record; preserve its insertion priority.
+            existing.hyper_args = config.hyper_args
+            existing.meta = config.meta
+        else:
+            self._indexer.insert(config.dispatch_rules, lambda: config)
+            self._configs[key] = config
 
     def resolve(
         self,
         dispatch_args: tuple[Argument, ...],
     ) -> KernelLauncher:
-        launcher = self._indexer.lookup(dispatch_args)
-        if launcher is not None:
-            return launcher
+        if self._indexer is None:
+            self._indexer = self._load_configs()
+        selected = self._indexer.lookup(dispatch_args)
+        if selected is None:
+            return self._resolve_fallback_launcher(dispatch_args)
 
-        with self._lock:
-            launcher = self._indexer.lookup(dispatch_args)
-            if launcher is not None:
-                return launcher
+        config = selected()
+        hyper_args = config.hyper_args
+        rules = config.dispatch_rules
+        key = frozenset(rules.items())
+        cached = self._launchers.get(key)
+        if cached is not None and cached[0] == hyper_args:
+            return cached[1]
 
-            matched = self.config_store.match(
-                kernel_name=self.spec.kernel_name,
-                backend=self.spec.backend.name,
-                device_identifier=detect_platform().device_identifier,
-                static_args=self.static_args,
-                hyper_params=self.spec.hyper_params,
-                dispatch_args=dispatch_args,
-            )
-            if matched is None:
-                return self._resolve_fallback_launcher(dispatch_args)
-
-            hyper_args, dispatch_rules = matched
-            rules = {
-                dispatch_arg.name: dispatch_rule
-                for dispatch_arg, dispatch_rule in zip(dispatch_args, dispatch_rules)
-            }
-
-            hyper_kwargs = {arg.name: arg.value for arg in hyper_args}
-            with specialize_values(rules):
-                launcher = self.kernel_fn(**hyper_kwargs)
-            self._indexer.insert(rules, launcher)
-            return launcher
+        hyper_kwargs = {arg.name: arg.value for arg in hyper_args}
+        with specialize_values(rules):
+            launcher = self.kernel_fn(**hyper_kwargs)
+        self._launchers[key] = hyper_args, launcher
+        return launcher
 
     def _resolve_fallback_launcher(
         self,

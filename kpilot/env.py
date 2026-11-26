@@ -68,20 +68,6 @@ def _enum_env(
         ) from error
 
 
-def _path_list_env(
-    env_name: str,
-    default: Optional[tuple[str, ...]] = None,
-) -> tuple[str, ...]:
-    env = os.getenv(env_name)
-    if env is None:
-        return default or ()
-    result: list[str] = []
-    for p in env.split(os.pathsep):
-        if len(p) != 0:
-            result.append(p)
-    return tuple(result)
-
-
 # Root directory for kpilot-managed files.
 KPILOT_HOME = _str_env("KPILOT_HOME", str(Path.home() / ".kpilot"))
 
@@ -91,11 +77,8 @@ KPILOT_TUNE_MODE = _enum_env("KPILOT_TUNE_MODE", TuneMode, TuneMode.OFF)
 # Decide whether tuned configs are discarded, created once, or overwritten.
 KPILOT_TUNE_SAVE_MODE = _enum_env("KPILOT_TUNE_SAVE_MODE", TuneSaveMode, TuneSaveMode.CREATE_ONLY)
 
-# Ordered directories searched when loading kernel configs.
-KPILOT_CONFIG_PATH = _path_list_env("KPILOT_CONFIG_PATH", (str(Path(KPILOT_HOME) / "config"),))
-
-# Ordered directories eligible for config writes; defaults to the config search path.
-KPILOT_CONFIG_WRITE_DIR = _path_list_env("KPILOT_CONFIG_WRITE_DIR", KPILOT_CONFIG_PATH)
+# Shared root directory for reading and writing kernel configurations.
+KPILOT_CONFIG_DIR = _str_env("KPILOT_CONFIG_DIR", str(Path(KPILOT_HOME) / "config"))
 
 # Raise on a config miss instead of binding each hyperparameter's default value.
 KPILOT_DISABLE_DEFAULT_HYPER_ARGS = _bool_env("KPILOT_DISABLE_DEFAULT_HYPER_ARGS", False)
