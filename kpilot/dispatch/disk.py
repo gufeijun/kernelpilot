@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 from kpilot.dispatch.rule import DispatchRule, unmarshal_dispatch_rule
 from kpilot.dispatch.store import ConfigMeta, ConfigStore, KernelConfig
-from kpilot.env import KPILOT_CONFIG_DIR
+from kpilot.env import KPILOT_CONFIG_READ_DIR, KPILOT_CONFIG_WRITE_DIR
 from kpilot.kernel.parameter import Argument, is_primitive_type
 
 
@@ -34,13 +34,19 @@ def _marshal_arguments(args: tuple[Argument, ...]) -> dict:
 
 
 class DiskConfigStore(ConfigStore):
-    """Read and write one config root, using file locks and atomic replacement.
+    """Read one directory and write another, using file locks and atomic replacement.
 
-    Reads always reflect disk contents. Runtime caches belong to dispatchers.
+    The write directory defaults to the read directory. Reads never merge in the
+    write directory; runtime caches belong to dispatchers.
     """
 
-    def __init__(self, root: Optional[str] = None):
-        self.root = Path(KPILOT_CONFIG_DIR if root is None else root).expanduser()
+    def __init__(self, read_dir: Optional[str] = None, write_dir: Optional[str] = None):
+        if read_dir is None:
+            read_dir = KPILOT_CONFIG_READ_DIR
+            if write_dir is None:
+                write_dir = KPILOT_CONFIG_WRITE_DIR
+        self.read_dir = Path(read_dir).expanduser()
+        self.write_dir = self.read_dir if write_dir is None else Path(write_dir).expanduser()
 
     @staticmethod
     def _relative_path(kernel_name: str, backend: str, device_identifier: str) -> Path:
@@ -111,7 +117,7 @@ class DiskConfigStore(ConfigStore):
         device_identifier: str,
         static_args: tuple[Argument, ...],
     ) -> tuple[KernelConfig, ...]:
-        path = self.root / self._relative_path(kernel_name, backend, device_identifier)
+        path = self.read_dir / self._relative_path(kernel_name, backend, device_identifier)
         try:
             document = self._read(path, kernel_name, backend, device_identifier)
         except FileNotFoundError:
@@ -174,7 +180,7 @@ class DiskConfigStore(ConfigStore):
             )
         static_values = _marshal_arguments(static_args)
         self._groups({"groups": [{"static_args": static_values, "configs": [record]}]})
-        path = self.root / relative
+        path = self.write_dir / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.with_suffix(".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)

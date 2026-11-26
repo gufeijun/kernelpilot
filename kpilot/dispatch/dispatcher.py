@@ -199,13 +199,16 @@ class CachingKernelDispatcher(KernelDispatcher):
             device_identifier=detect_platform().device_identifier,
             static_args=self.static_args,
         )
-        index = DispatchIndexer()
         configs = {}
         for raw_config in loaded:
             config = self._bind_config(raw_config)
             if config is not None:
                 configs[frozenset(config.dispatch_rules.items())] = config
-                index.insert(config.dispatch_rules, lambda config=config: config)
+        # Successful writes made before the initial load may target a different directory.
+        configs.update(self._configs)
+        index = DispatchIndexer()
+        for config in configs.values():
+            index.insert(config.dispatch_rules, lambda config=config: config)
         self._configs = configs
         return index
 
@@ -230,7 +233,7 @@ class CachingKernelDispatcher(KernelDispatcher):
             meta=meta,
             overwrite=overwrite,
         )
-        if not written or self._indexer is None:
+        if not written:
             return
         key = frozenset(config.dispatch_rules.items())
         existing = self._configs.get(key)
@@ -239,7 +242,8 @@ class CachingKernelDispatcher(KernelDispatcher):
             existing.hyper_args = config.hyper_args
             existing.meta = config.meta
         else:
-            self._indexer.insert(config.dispatch_rules, lambda: config)
+            if self._indexer is not None:
+                self._indexer.insert(config.dispatch_rules, lambda: config)
             self._configs[key] = config
 
     def resolve(

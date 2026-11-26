@@ -77,8 +77,11 @@ KPILOT_TUNE_MODE = _enum_env("KPILOT_TUNE_MODE", TuneMode, TuneMode.OFF)
 # Decide whether tuned configs are discarded, created once, or overwritten.
 KPILOT_TUNE_SAVE_MODE = _enum_env("KPILOT_TUNE_SAVE_MODE", TuneSaveMode, TuneSaveMode.CREATE_ONLY)
 
-# Shared root directory for reading and writing kernel configurations.
-KPILOT_CONFIG_DIR = _str_env("KPILOT_CONFIG_DIR", str(Path(KPILOT_HOME) / "config"))
+# Directory used to load kernel configurations.
+KPILOT_CONFIG_READ_DIR = _str_env("KPILOT_CONFIG_READ_DIR", str(Path(KPILOT_HOME) / "config"))
+
+# Save to the read directory unless a separate output directory is specified.
+KPILOT_CONFIG_WRITE_DIR = _str_env("KPILOT_CONFIG_WRITE_DIR", KPILOT_CONFIG_READ_DIR)
 
 # Raise on a config miss instead of binding each hyperparameter's default value.
 KPILOT_DISABLE_DEFAULT_HYPER_ARGS = _bool_env("KPILOT_DISABLE_DEFAULT_HYPER_ARGS", False)

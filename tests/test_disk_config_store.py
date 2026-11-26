@@ -13,7 +13,7 @@ from kpilot.kernel.parameter import Argument
 
 
 def _writer(root, start):
-    store = DiskConfigStore(root=root)
+    store = DiskConfigStore(read_dir=root)
     for value in range(start, start + 5):
         store.put(
             "gemm",
@@ -30,7 +30,7 @@ class DiskConfigStoreTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.store = DiskConfigStore(root=str(self.root))
+        self.store = DiskConfigStore(read_dir=str(self.root))
         self.identity = ("gemm", "triton", "nvidia_gpu_sm89")
         self.path = self.root / "nvidia_gpu_sm89/triton/gemm.json"
         self.static = (Argument("dtype", "float16"), Argument("hidden_size", 4096))
@@ -53,7 +53,7 @@ class DiskConfigStoreTest(unittest.TestCase):
         config = document["groups"][0]["configs"][0]
         self.assertEqual(config["dispatch_rules"]["batch_size"], 8)
         self.assertEqual(config["meta"]["create_at"], "1970-01-01T00:00:00.123456Z")
-        reopened = DiskConfigStore(root=str(self.root))
+        reopened = DiskConfigStore(read_dir=str(self.root))
         self.assertEqual(
             reopened.get(
                 *self.identity, self.static[::-1], dict(reversed(list(self.rules.items())))
@@ -81,7 +81,7 @@ class DiskConfigStoreTest(unittest.TestCase):
 
     def test_load_all_preserves_order_and_reads_external_updates(self):
         self.put()
-        other = DiskConfigStore(root=str(self.root))
+        other = DiskConfigStore(read_dir=str(self.root))
         extra = {"batch_size": AnyRule(), "seq_len": AnyRule()}
         self.assertIsNone(self.store.get(*self.identity, self.static, extra))
         other.put(*self.identity, self.static, extra, self.hyper)
@@ -138,11 +138,11 @@ class DiskConfigStoreTest(unittest.TestCase):
         self.assertEqual(write.call_count, 1)
         self.assertFalse(self.path.exists())
 
-    def test_default_root_and_explicit_root_override(self):
-        with patch("kpilot.dispatch.disk.KPILOT_CONFIG_DIR", str(self.root / "default")):
-            self.assertEqual(DiskConfigStore().root, self.root / "default")
-            self.assertEqual(DiskConfigStore(root=str(self.root)).root, self.root)
-        self.assertEqual(DiskConfigStore(root="~/configs").root, Path.home() / "configs")
+    def test_default_read_directory_and_explicit_override(self):
+        with patch("kpilot.dispatch.disk.KPILOT_CONFIG_READ_DIR", str(self.root / "default")):
+            self.assertEqual(DiskConfigStore().read_dir, self.root / "default")
+            self.assertEqual(DiskConfigStore(read_dir=str(self.root)).read_dir, self.root)
+        self.assertEqual(DiskConfigStore(read_dir="~/configs").read_dir, Path.home() / "configs")
 
     def test_duplicate_groups_and_type_distinct_static_args(self):
         self.store.put(*self.identity, (Argument("flag", True),), {}, self.hyper)
