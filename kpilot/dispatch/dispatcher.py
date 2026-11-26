@@ -75,7 +75,7 @@ class PreloadedKernelDispatcher(KernelDispatcher):
             return None
         hyper_args = self.config_store.get(
             kernel_name=self.spec.kernel_name,
-            backend=self.spec.backend.name,
+            backend=self.spec.backend,
             device_identifier=detect_platform().device_identifier,
             static_args=self.static_args,
             dispatch_rules=dispatch_case.rules,
@@ -120,7 +120,7 @@ class PreloadedKernelDispatcher(KernelDispatcher):
             try:
                 self.config_store.put(
                     kernel_name=self.spec.kernel_name,
-                    backend=self.spec.backend.name,
+                    backend=self.spec.backend,
                     device_identifier=detect_platform().device_identifier,
                     static_args=self.static_args,
                     dispatch_rules=dispatch_case.rules,
@@ -195,7 +195,7 @@ class CachingKernelDispatcher(KernelDispatcher):
     def _load_configs(self) -> DispatchIndexer:
         loaded = self.config_store.load_all(
             kernel_name=self.spec.kernel_name,
-            backend=self.spec.backend.name,
+            backend=self.spec.backend,
             device_identifier=detect_platform().device_identifier,
             static_args=self.static_args,
         )
@@ -222,7 +222,7 @@ class CachingKernelDispatcher(KernelDispatcher):
             raise ValueError("hyper_args do not match the kernel's hyperparameters")
         written = self.config_store.put(
             kernel_name=self.spec.kernel_name,
-            backend=self.spec.backend.name,
+            backend=self.spec.backend,
             device_identifier=detect_platform().device_identifier,
             static_args=self.static_args,
             dispatch_rules=dispatch_rules,

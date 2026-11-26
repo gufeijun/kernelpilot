@@ -19,7 +19,7 @@ class CachingDispatcherTest(unittest.TestCase):
         self.params = (Parameter("choice", int),)
         spec = SimpleNamespace(
             kernel_name="gemm",
-            backend=SimpleNamespace(name="triton"),
+            backend="triton",
             hyper_params=self.params,
             default_hyper_args=(Argument("choice", -1),),
         )
