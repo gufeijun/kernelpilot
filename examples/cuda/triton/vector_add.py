@@ -1,0 +1,78 @@
+"""Vector addition.
+
+1. Offline tune: benchmark candidates and save the best configurations.
+
+    KPILOT_TUNE_MODE=force KPILOT_TUNE_SAVE_MODE=overwrite \
+        python examples/cuda/triton/vector_add.py
+
+2. Runtime load configurations: execute with saved configurations without autotuning.
+
+    KPILOT_TUNE_MODE=off python examples/cuda/triton/vector_add.py
+"""
+
+from functools import partial
+
+import torch
+import triton
+import triton.language as tl
+
+import kpilot as kp
+from kpilot.dispatch.case import CallArgs, DispatchCase
+from kpilot.dispatch.rule import AnyRule, ExactRule, RangeRule
+
+
+@kp.kernel(
+    name="vector_add",
+    backend="triton",
+    configs=((128, 4), (256, 4), (512, 4), (1024, 8)),
+    dispatch_meta=(("N",), lambda a, b, output: (a.numel(),)),
+)
+def vector_add(BLOCK_SIZE: kp.HyperVar[int, 256], num_warps: kp.HyperVar[int, 4]):
+    @kp.triton_jit(N="N")
+    def compute(A, B, C, N, BLOCK_SIZE: tl.constexpr):
+        offsets = tl.program_id(0) * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
+        a = tl.load(A + offsets, mask=offsets < N, other=0)
+        b = tl.load(B + offsets, mask=offsets < N, other=0)
+        tl.store(C + offsets, a + b, mask=offsets < N)
+
+    def launch(a, b, output):
+        N = a.numel()
+        compute[(triton.cdiv(N, BLOCK_SIZE),)](
+            a, b, output, N=N, BLOCK_SIZE=BLOCK_SIZE, num_warps=num_warps
+        )
+
+    return launch
+
+
+def inputs(N: int) -> CallArgs:
+    return CallArgs(
+        (
+            torch.randn(N, device="cuda"),
+            torch.randn(N, device="cuda"),
+            torch.empty(N, device="cuda"),
+        )
+    )
+
+
+def main():
+    if not torch.cuda.is_available():
+        raise RuntimeError("This example requires a CUDA GPU and Triton.")
+
+    torch.manual_seed(0)
+    autotune_space = [
+        DispatchCase({"N": RangeRule(1, 1024, upper_exclusive=True)}, partial(inputs, 1024)),
+        DispatchCase({"N": ExactRule(1024)}, partial(inputs, 1024)),
+        DispatchCase({"N": RangeRule(1024, 65536, lower_exclusive=True)}, partial(inputs, 65536)),
+        DispatchCase({"N": AnyRule()}, partial(inputs, 262161)),
+    ]
+    dispatcher = vector_add(dispatch_cases=autotune_space)
+
+    for N in (511, 1023, 1024, 1025, 4096, 65536, 65537, 262161):
+        a, b, output = inputs(N).args
+        dispatcher(a, b, output)
+        torch.testing.assert_close(output, a + b)
+        print(f"vector_add N={N}: OK")
+
+
+if __name__ == "__main__":
+    main()

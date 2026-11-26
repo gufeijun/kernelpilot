@@ -281,86 +281,6 @@ def _resolve_signature(fn: KernelFactory) -> inspect.Signature:
     return sig.replace(parameters=resolved_params)
 
 
-"""
-Example:
-
-# 1. First way to define a kpilot kernel
-import kpilot as kp
-
-@kp.kernel(
-    name="triton_gemm",
-    backend="triton",
-    static_params=["N", "K"],
-    hyper_params=["BLOCK_M", "BLOCK_N", "BLOCK_K", "num_warps"],
-    configs=[[32, 32, 32, 4], [64, 32, 32, 8]],
-    dispatch_meta=(["M"], lambda a, b: (a.shape[0],))
-)
-def gemm(
-    N: int,
-    K: int,
-    BLOCK_M: int=32,
-    BLOCK_N: int=64,
-    BLOCK_K: int=32,
-    num_warps: int=4,
-):
-    @kp.triton_jit(M="M")
-    def gemm_kernel(
-        a_ptr,
-        b_ptr,
-        c_ptr,
-        M,
-        N: tl.constexpr,
-        K: tl.constexpr,
-        BLOCK_M: tl.constexpr,
-        BLOCK_N: tl.constexpr,
-        BLOCK_K: tl.constexpr,
-    ): ...
-
-    def launcher(a, b):
-        ...
-    return launcher
-
-kernel = gemm(
-    N=1024,
-    K=512,
-    dispatch_cases=[
-        DispatchCase(
-            rules: {
-                "M": ExactRule(128),
-            }
-        ),
-        DispatchCase(
-            rules: {
-                "M": RangeRule(0, 128, upper_exclusive=True)
-            }
-        )
-    ]
-)
-
-x = torch.randn((10, 512))
-w = torch.randn((1024, 512))
-y = kernel(x, w)
-
-
-# 2. Second way to define a kpilot kernel
-@kpilot.kernel(
-    name="triton_gemm",
-    backend="triton",
-    configs=[[32, 32, 32, 4], [64, 32, 32, 8]],
-    dispatch_meta=(["M"], lambda a, b: (a.shape[0],))
-)
-def gemm(
-    N: kp.StaticVar[int],
-    K: kp.StaticVar[int],
-    BLOCK_M: kp.HyperVar[int, 32],
-    BLOCK_N: kp.HyperVar[int, 64],
-    BLOCK_K: kp.HyperVar[int, 32],
-    num_warps: kp.HyperVar[int, 4],
-):
-    ...
-"""
-
-
 def kernel(
     *,
     name: str,
@@ -370,6 +290,19 @@ def kernel(
     static_params: Optional[Sequence[str]] = None,
     dispatch_meta: Optional[tuple[Sequence[str], DispatchKeyFn]] = None,
 ) -> Callable[[KernelFactory], KernelSpec]:
+    """Register a module-level kernel factory that returns a launcher.
+
+    Static parameters identify a kernel instance; hyperparameters are tuned over
+    configs, whose values follow hyperparameter declaration order. Declare these
+    with StaticVar/HyperVar annotations, or with primitive annotations and explicit
+    static_params/hyper_params; the two styles cannot be mixed.
+
+    dispatch_meta pairs runtime parameter names with a key function on launcher
+    arguments. Dispatch parameters must be separate from static and hyperparameters.
+    Pass dispatch_cases when instantiating the kernel to define tuning rules and inputs.
+
+    See examples/cuda/triton/gemm.py for a complete example.
+    """
     if not isinstance(name, str) or not name:
         raise TypeError("name must be non-empty str")
     if not isinstance(backend, str) or not backend:
