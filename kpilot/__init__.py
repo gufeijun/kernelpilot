@@ -1,11 +1,11 @@
 from .api import kernel
-from .dispatch.case import DispatchCase
-from .dispatch.context import get_specialized_value
-from .dispatch.store import (
+from .config.store import (
     ConfigStore,
     get_config_store,
     setup_config_store,
 )
+from .dispatch.case import DispatchCase
+from .dispatch.context import get_specialized_value
 from .integrations import tilelang_dim, triton_jit
 from .logging import logger
 from .platform import (

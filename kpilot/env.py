@@ -85,3 +85,6 @@ KPILOT_CONFIG_WRITE_DIR = _str_env("KPILOT_CONFIG_WRITE_DIR", KPILOT_CONFIG_READ
 
 # Raise on a config miss instead of binding each hyperparameter's default value.
 KPILOT_DISABLE_DEFAULT_HYPER_ARGS = _bool_env("KPILOT_DISABLE_DEFAULT_HYPER_ARGS", False)
+
+# C++ compiler name or executable path for compiled dispatch; empty means auto-detect.
+KPILOT_CXX = _str_env("KPILOT_CXX")

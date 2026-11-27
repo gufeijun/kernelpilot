@@ -2,7 +2,7 @@ import random
 import unittest
 from itertools import permutations
 
-from kpilot.dispatch.dispatcher import DispatchIndexer
+from kpilot.dispatch.index import InterpretedDispatchIndexer
 from kpilot.dispatch.rule import AnyRule, ExactRule, RangeRule
 from kpilot.kernel.parameter import Argument
 
@@ -11,7 +11,7 @@ def launcher():
     pass
 
 
-class DispatchIndexerTest(unittest.TestCase):
+class InterpretedDispatchIndexerTest(unittest.TestCase):
     def test_documented_priority_independent_of_insertion_order(self):
         exact, ranged, any_rule = ExactRule(5), RangeRule(0, 10), AnyRule()
         patterns = [
@@ -28,7 +28,7 @@ class DispatchIndexerTest(unittest.TestCase):
         args = (Argument("T", 5), Argument("B", 5))
         for first, second in permutations(range(len(patterns)), 2):
             with self.subTest(first=first, second=second):
-                indexer = DispatchIndexer()
+                indexer = InterpretedDispatchIndexer()
                 launchers = {first: lambda: None, second: lambda: None}
                 for i in (first, second):
                     t_rule, b_rule = patterns[i]
@@ -36,7 +36,7 @@ class DispatchIndexerTest(unittest.TestCase):
                 self.assertIs(indexer.lookup(args), launchers[min(first, second)])
 
     def test_argument_order_breaks_ties(self):
-        indexer = DispatchIndexer()
+        indexer = InterpretedDispatchIndexer()
 
         def other():
             pass
@@ -47,7 +47,7 @@ class DispatchIndexerTest(unittest.TestCase):
         self.assertIs(indexer.lookup((Argument("B", 5), Argument("T", 5))), other)
 
     def test_smaller_range_wins(self):
-        indexer = DispatchIndexer()
+        indexer = InterpretedDispatchIndexer()
         indexer.insert({"T": RangeRule(0, 10)}, launcher)
 
         def narrower():
@@ -57,7 +57,7 @@ class DispatchIndexerTest(unittest.TestCase):
         self.assertIs(indexer.lookup((Argument("T", 5),)), narrower)
 
     def test_matching_requires_complete_names_and_all_rules(self):
-        indexer = DispatchIndexer()
+        indexer = InterpretedDispatchIndexer()
         self.assertIsNone(indexer.lookup(()))
         indexer.insert({"T": ExactRule(5), "B": AnyRule()}, launcher)
         for args in (
@@ -71,7 +71,7 @@ class DispatchIndexerTest(unittest.TestCase):
                 self.assertIsNone(indexer.lookup(args))
 
     def test_range_boundaries_and_fallback(self):
-        indexer = DispatchIndexer()
+        indexer = InterpretedDispatchIndexer()
 
         def fallback():
             pass
@@ -84,7 +84,7 @@ class DispatchIndexerTest(unittest.TestCase):
             self.assertIs(indexer.lookup((Argument("T", value),)), fallback)
 
     def test_insert_copies_mapping_and_supports_no_parameters(self):
-        indexer = DispatchIndexer()
+        indexer = InterpretedDispatchIndexer()
         rules = {"T": ExactRule(5)}
         indexer.insert(rules, launcher)
         rules.clear()
@@ -94,7 +94,7 @@ class DispatchIndexerTest(unittest.TestCase):
         self.assertIs(indexer.lookup(()), launcher)
 
     def test_upper_distance_and_insertion_ties(self):
-        indexer = DispatchIndexer()
+        indexer = InterpretedDispatchIndexer()
         indexer.insert({"T": RangeRule(5, 15)}, lambda: None)
         indexer.insert({"T": RangeRule(0, 11, upper_exclusive=True)}, launcher)
         indexer.insert({"T": RangeRule(0, 10)}, lambda: None)
@@ -102,7 +102,7 @@ class DispatchIndexerTest(unittest.TestCase):
 
     def test_interval_tree_matches_reference_after_insert(self):
         rng = random.Random(42)
-        indexer = DispatchIndexer()
+        indexer = InterpretedDispatchIndexer()
         cases = []
         for count in (80, 20):
             for _ in range(count):
@@ -141,7 +141,7 @@ class DispatchIndexerTest(unittest.TestCase):
                     )
 
     def test_exact_index_and_cached_plan_invalidation(self):
-        indexer = DispatchIndexer()
+        indexer = InterpretedDispatchIndexer()
         indexer.insert({"A": AnyRule(), "B": AnyRule()}, lambda: None)
         args = (Argument("A", 10), Argument("B", 20))
         indexer.lookup(args)
@@ -153,7 +153,7 @@ class DispatchIndexerTest(unittest.TestCase):
 
     def test_four_parameter_mixed_rules_against_reference(self):
         rng = random.Random(7)
-        indexer = DispatchIndexer()
+        indexer = InterpretedDispatchIndexer()
         cases = []
         names = ("A", "B", "C", "D")
         for _ in range(300):

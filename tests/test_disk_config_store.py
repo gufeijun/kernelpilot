@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from kpilot.dispatch.disk import DiskConfigStore
+from kpilot.config.disk import DiskConfigStore
+from kpilot.config.store import ConfigMeta
 from kpilot.dispatch.rule import AnyRule, ExactRule, RangeRule
-from kpilot.dispatch.store import ConfigMeta
 from kpilot.kernel.parameter import Argument
 
 
@@ -120,7 +120,7 @@ class DiskConfigStoreTest(unittest.TestCase):
     def test_failed_atomic_write_preserves_original(self):
         self.put()
         before = self.path.read_bytes()
-        with patch("kpilot.dispatch.disk.os.replace", side_effect=OSError("disk error")):
+        with patch("kpilot.config.disk.os.replace", side_effect=OSError("disk error")):
             with self.assertRaises(OSError):
                 self.put(overwrite=True)
         self.assertEqual(self.path.read_bytes(), before)
@@ -139,7 +139,7 @@ class DiskConfigStoreTest(unittest.TestCase):
         self.assertFalse(self.path.exists())
 
     def test_default_read_directory_and_explicit_override(self):
-        with patch("kpilot.dispatch.disk.KPILOT_CONFIG_READ_DIR", str(self.root / "default")):
+        with patch("kpilot.config.disk.KPILOT_CONFIG_READ_DIR", str(self.root / "default")):
             self.assertEqual(DiskConfigStore().read_dir, self.root / "default")
             self.assertEqual(DiskConfigStore(read_dir=str(self.root)).read_dir, self.root)
         self.assertEqual(DiskConfigStore(read_dir="~/configs").read_dir, Path.home() / "configs")

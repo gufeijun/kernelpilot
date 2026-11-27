@@ -14,7 +14,7 @@ from kpilot.kernel.parameter import (
 from kpilot.kernel.spec import DispatchKeyFn, KernelFactory, KernelSpec
 from kpilot.type import HyperVar, StaticVar
 
-_RESERVED_STATIC_PARAM_NAMES = frozenset({"dispatch_cases"})
+_RESERVED_STATIC_PARAM_NAMES = frozenset({"dispatch_cases", "dispatch_mode"})
 
 
 def _freeze_param_names(
@@ -300,6 +300,11 @@ def kernel(
     dispatch_meta pairs runtime parameter names with a key function on launcher
     arguments. Dispatch parameters must be separate from static and hyperparameters.
     Pass dispatch_cases when instantiating the kernel to define tuning rules and inputs.
+    dispatch_mode="default" uses compiled dispatch with dispatch_cases and interpreted
+    dispatch otherwise. Explicit "compiled" requires dispatch_cases; "interpreted"
+    selects the rule index. KPILOT_CXX selects a C++ compiler by name or executable path.
+    Compiled dispatch generates C++ when a compiler is available,
+    falling back to Python otherwise. Generated extensions are cached under KPILOT_HOME.
 
     See examples/cuda/triton/gemm.py for a complete example.
     """
