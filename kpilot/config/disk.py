@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import quote
 
+from kpilot.config.store import ConfigMeta, ConfigStore, KernelConfig
 from kpilot.dispatch.rule import DispatchRule, unmarshal_dispatch_rule
-from kpilot.dispatch.store import ConfigMeta, ConfigStore, KernelConfig
 from kpilot.env import KPILOT_CONFIG_READ_DIR, KPILOT_CONFIG_WRITE_DIR
 from kpilot.kernel.parameter import Argument, is_primitive_type
 

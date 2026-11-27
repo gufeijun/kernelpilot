@@ -80,7 +80,7 @@ def get_config_store() -> ConfigStore:
     if _config_store is None:
         with _config_store_lock:
             if _config_store is None:
-                from kpilot.dispatch.disk import DiskConfigStore
+                from kpilot.config.disk import DiskConfigStore
 
                 _config_store = DiskConfigStore()
     return _config_store

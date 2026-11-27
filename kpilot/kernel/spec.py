@@ -94,13 +94,26 @@ class KernelSpec:
         self,
         *,
         dispatch_cases: Optional[Sequence["DispatchCase"]] = None,
+        dispatch_mode: str = "default",
         **kwargs,
     ) -> "KernelHandle":
-        from kpilot.kernel.handle import KernelHandle
+        """Bind static arguments and choose default, interpreted, or compiled dispatch.
+
+        Default compiles fixed dispatch_cases; without cases it uses the live index.
+        Explicit compiled dispatch requires dispatch_cases and dispatch_meta.
+        """
+        from kpilot.kernel.handle import KernelHandle, resolve_dispatch_mode
 
         dispatch_cases = self._validate_dispatch_cases(dispatch_cases)
+        dispatch_mode = resolve_dispatch_mode(
+            dispatch_mode, preloaded=bool(dispatch_cases) and self.dispatch_key_fn is not None
+        )
         static_args = self._bind_static_args(kwargs)
-        cache_key = (static_args, tuple(case.get_hash_key() for case in dispatch_cases))
+        cache_key = (
+            static_args,
+            tuple(case.get_hash_key() for case in dispatch_cases),
+            dispatch_mode,
+        )
 
         with self._kernel_cache_lock:
             kernel: KernelHandle = self._kernel_cache.get(cache_key, None)
@@ -109,6 +122,7 @@ class KernelSpec:
                     spec=self,
                     dispatch_cases=dispatch_cases,
                     static_args=static_args,
+                    dispatch_mode=dispatch_mode,
                 )
                 self._kernel_cache[cache_key] = kernel
             return kernel

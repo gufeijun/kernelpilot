@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from typing import Any, Callable, Optional
+from typing import Optional
 
+from kpilot.dispatch.dispatcher.base import KernelLauncher
+from kpilot.dispatch.index.base import DispatchIndexer
 from kpilot.dispatch.rule import AnyRule, DispatchRule, ExactRule, RangeRule
 from kpilot.kernel.parameter import Argument
 
-KernelLauncher = Callable[..., Any]
 _SCAN_LIMIT = 32
 
 
@@ -112,7 +113,7 @@ class _RangeBucket:
         return best
 
 
-class DispatchIndexer:
+class InterpretedDispatchIndexer(DispatchIndexer):
     """Resolve complete cases by name, using a unified exact-value hash table.
 
     Prefer more exact rules, then exact rules on earlier runtime parameters;
@@ -139,7 +140,7 @@ class DispatchIndexer:
             not isinstance(rule, (ExactRule, RangeRule, AnyRule))
             for rule in dispatch_rules.values()
         ):
-            raise TypeError("DispatchIndexer supports ExactRule, RangeRule and AnyRule")
+            raise TypeError("InterpretedDispatchIndexer supports ExactRule, RangeRule and AnyRule")
         key = names, exact, tuple(dispatch_rules[name].value for name in exact)
         patterns = self._patterns.setdefault(names, set())
         if (exact, ranges) not in patterns:

@@ -3,9 +3,9 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from kpilot.config.disk import DiskConfigStore
 from kpilot.dispatch.context import get_specialized_value
-from kpilot.dispatch.disk import DiskConfigStore
-from kpilot.dispatch.dispatcher import CachingKernelDispatcher
+from kpilot.dispatch.dispatcher.caching import CachingKernelDispatcher
 from kpilot.dispatch.rule import AnyRule, ExactRule, RangeRule
 from kpilot.kernel.parameter import Argument, Parameter
 
@@ -35,7 +35,7 @@ class CachingDispatcherTest(unittest.TestCase):
 
         self.dispatcher = CachingKernelDispatcher(spec, (), factory, self.store)
         platform = patch(
-            "kpilot.dispatch.dispatcher.detect_platform",
+            "kpilot.dispatch.dispatcher.caching.detect_platform",
             return_value=SimpleNamespace(device_identifier="test_device"),
         )
         platform.start()
@@ -102,7 +102,7 @@ class CachingDispatcherTest(unittest.TestCase):
     def test_failed_save_keeps_current_index_and_launcher(self):
         self.put(ExactRule(5), 1)
         original = self.resolve(5)
-        with patch("kpilot.dispatch.disk.os.replace", side_effect=OSError("disk error")):
+        with patch("kpilot.config.disk.os.replace", side_effect=OSError("disk error")):
             with self.assertRaises(OSError):
                 self.put(ExactRule(5), 2, overwrite=True)
         self.assertIs(self.resolve(5), original)
