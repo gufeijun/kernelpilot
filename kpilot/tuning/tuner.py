@@ -3,6 +3,7 @@ import time
 import traceback
 from dataclasses import dataclass
 from functools import partial
+from multiprocessing.connection import Connection, wait
 from typing import Any
 
 from kpilot.dispatch.case import CallArgs, DispatchCase
@@ -111,24 +112,18 @@ def _do_tune_task(
 
 # TODO: detect hang of worker
 def _tuner_worker(
+    task: TuneTask,
     device_id: int,
-    task_queue: mp.Queue,
-    result_queue: mp.Queue,
+    result_connection: Connection,
 ) -> None:
-    set_device(device_id)
-
-    while True:
-        indexed_task = task_queue.get()
-        if indexed_task is None:
-            return
-
-        task_index, task = indexed_task
-        try:
-            result = _do_tune_task(task, device_id)
-        except Exception:
-            result_queue.put((task_index, None, traceback.format_exc()))
-            continue
-        result_queue.put((task_index, result, None))
+    try:
+        set_device(device_id)
+        result = _do_tune_task(task, device_id)
+        result_connection.send((result, None))
+    except Exception:
+        result_connection.send((None, traceback.format_exc()))
+    finally:
+        result_connection.close()
 
 
 def tune_kernel(
@@ -140,46 +135,75 @@ def tune_kernel(
     if process_count == 0:
         return (), ()
 
-    tasks = tuple(
-        TuneTask(
-            spec=spec,
-            static_args=static_args,
-            rules=dispatch_case.rules,
-            autotune_inputs=dispatch_case.get_autotune_inputs().get_state(),
+    tasks = [
+        (
+            task_index,
+            TuneTask(
+                spec=spec,
+                static_args=static_args,
+                rules=dispatch_case.rules,
+                autotune_inputs=dispatch_case.get_autotune_inputs().get_state(),
+            ),
         )
-        for dispatch_case in dispatch_cases
-    )
-
-    # fork is not campatible with cuda runtime
-    ctx = mp.get_context("spawn")
-    task_queue = ctx.Queue()
-    result_queue = ctx.Queue()
-    processes = [
-        ctx.Process(
-            target=_tuner_worker,
-            args=(device_id, task_queue, result_queue),
-            name=f"kpilot-tuner-{device_id}",
-        )
-        for device_id in range(process_count)
+        for task_index, dispatch_case in enumerate(dispatch_cases)
     ]
 
-    for process in processes:
-        process.start()
-    # Later tasks tend to take longer, so dispatch them first to reduce latency of tail wave.
-    for task_index, task in reversed(tuple(enumerate(tasks))):
-        task_queue.put((task_index, task))
-    for _ in processes:
-        task_queue.put(None)
-
-    worker_results = [result_queue.get() for _ in tasks]
-    for process in processes:
-        process.join()
-
+    # Spawn a fresh process per case; fork is incompatible with CUDA runtime.
+    ctx = mp.get_context("spawn")
+    available_devices = list(reversed(range(process_count)))
+    running = {}
     ordered_results = [None] * len(tasks)
-    for task_index, result, error in worker_results:
-        if error is not None:
-            raise RuntimeError(f"tuner worker failed during task {task_index}:\n{error}")
-        ordered_results[task_index] = result
+    try:
+        while tasks or running:
+            while tasks and available_devices:
+                # Later cases tend to take longer; start them first.
+                task_index, task = tasks.pop()
+                device_id = available_devices.pop()
+                receiver, sender = ctx.Pipe(duplex=False)
+                process = ctx.Process(
+                    target=_tuner_worker,
+                    args=(task, device_id, sender),
+                    name=f"kpilot-tuner-{task_index}-device-{device_id}",
+                )
+                try:
+                    process.start()
+                except BaseException:
+                    receiver.close()
+                    raise
+                finally:
+                    sender.close()
+                running[receiver] = process, task_index, device_id
+
+            ready = wait([*running, *(process.sentinel for process, _, _ in running.values())])
+            for receiver, (process, task_index, device_id) in list(running.items()):
+                if receiver not in ready and process.sentinel not in ready:
+                    continue
+                try:
+                    result, error = receiver.recv()
+                except EOFError:
+                    result, error = None, None
+                process.join()
+                exitcode = process.exitcode
+                receiver.close()
+                process.close()
+                del running[receiver]
+
+                if exitcode != 0 or (result is None and error is None):
+                    raise RuntimeError(
+                        f"tuner worker exited during task {task_index} with exit code {exitcode}"
+                    )
+                if error is not None:
+                    raise RuntimeError(f"tuner worker failed during task {task_index}:\n{error}")
+                ordered_results[task_index] = result
+                available_devices.append(device_id)
+    finally:
+        for process, _, _ in running.values():
+            if process.is_alive():
+                process.terminate()
+        for receiver, (process, _, _) in running.items():
+            process.join()
+            process.close()
+            receiver.close()
 
     return (
         tuple(result[0] for result in ordered_results),
