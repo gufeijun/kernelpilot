@@ -286,6 +286,7 @@ def kernel(
     name: str,
     backend: str,
     configs: Sequence[Sequence[ParameterPrimitive]],
+    num_devices: int = 1,
     hyper_params: Optional[Sequence[str]] = None,
     static_params: Optional[Sequence[str]] = None,
     dispatch_meta: Optional[tuple[Sequence[str], DispatchKeyFn]] = None,
@@ -306,12 +307,19 @@ def kernel(
     Compiled dispatch generates C++ when a compiler is available,
     falling back to Python otherwise. Generated extensions are cached under KPILOT_HOME.
 
+    num_devices > 1 tunes each case with one process per device. Its input provider
+    receives TuneContext and must be picklable (a module-level function or partial).
+    Providers initialize their communication runtime; no process group is created.
+
     See examples/cuda/triton/gemm.py for a complete example.
     """
     if not isinstance(name, str) or not name:
         raise TypeError("name must be non-empty str")
     if not isinstance(backend, str) or not backend:
         raise TypeError("backend must be non-empty str")
+
+    if type(num_devices) is not int or num_devices < 1:
+        raise ValueError("num_devices must be a positive integer")
 
     dispatch_params, dispatch_key_fn = _resolve_dispatch_meta(dispatch_meta)
 
@@ -347,6 +355,7 @@ def kernel(
                 hyper_params=resolved_hyper_params,
                 configs=resolved_configs,
                 dispatch_key_fn=dispatch_key_fn,
+                num_devices=num_devices,
             )
         except Exception as e:
             raise type(e)(f"{fn_name}: {e}") from e

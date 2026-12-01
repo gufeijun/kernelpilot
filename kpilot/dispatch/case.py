@@ -1,12 +1,15 @@
 import copy
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Callable, Union
+from typing import TYPE_CHECKING, Any, Callable, Optional, Union
 
 import torch
 
 from kpilot.dispatch.rule import DispatchRule
 from kpilot.platform import current_device
+
+if TYPE_CHECKING:
+    from kpilot.tuning.group import TuneContext
 
 
 def _map_object(obj, target_type, fn: Callable[[Any], Any]):
@@ -41,8 +44,18 @@ class _SerializableTensor:
 
 @dataclass
 class CallArgs:
+    """Launcher inputs and optional rank-local multi-device tuning hooks.
+
+    before_each runs before every warmup/measurement, outside the timed region.
+    cleanup runs once after the rank finishes its search. Neither hook runs
+    during normal runtime dispatch.
+    """
+
     args: tuple[Any, ...] = field(default_factory=tuple)
     kwargs: dict[str, Any] = field(default_factory=dict)
+
+    before_each: Optional[Callable[[], None]] = None
+    cleanup: Optional[Callable[[], None]] = None
 
     def call(self, fn: Callable):
         return fn(*self.args, **self.kwargs)
@@ -54,6 +67,9 @@ class CallArgs:
         )
 
     def get_state(self):
+        if self.before_each is not None or self.cleanup is not None:
+            raise ValueError("CallArgs lifecycle hooks require rank-local multi-device inputs")
+
         # TODO: Preserve tensor aliases and shared storage/view relationships.
         def serialize(x: torch.Tensor) -> _SerializableTensor:
             on_cpu = x.device.type == "cpu"
@@ -83,7 +99,7 @@ class CallArgs:
 
 
 RawCallArgs = tuple[Sequence[Any], dict[str, Any]]
-AutotuneArgumentProvider = Callable[[], Union[CallArgs, RawCallArgs]]
+AutotuneArgumentProvider = Callable[..., Union[CallArgs, RawCallArgs]]
 DispatchCaseKey = tuple[tuple[str, DispatchRule], ...]
 
 
@@ -118,8 +134,12 @@ class DispatchCase:
     def get_hash_key(self) -> DispatchCaseKey:
         return self._hash_key
 
-    def get_autotune_inputs(self) -> CallArgs:
-        result = self.autotune_argument_provider()
+    def get_autotune_inputs(self, ctx: Optional["TuneContext"] = None) -> CallArgs:
+        result = (
+            self.autotune_argument_provider()
+            if ctx is None
+            else self.autotune_argument_provider(ctx)
+        )
         if isinstance(result, CallArgs):
             return result
 

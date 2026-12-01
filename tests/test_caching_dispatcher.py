@@ -18,6 +18,7 @@ class CachingDispatcherTest(unittest.TestCase):
         self.identity = ("gemm", "triton", "test_device")
         self.params = (Parameter("choice", int),)
         spec = SimpleNamespace(
+            num_devices=1,
             kernel_name="gemm",
             backend="triton",
             hyper_params=self.params,
@@ -46,6 +47,16 @@ class CachingDispatcherTest(unittest.TestCase):
 
     def resolve(self, value):
         return self.dispatcher.resolve((Argument("x", value),))
+
+    def test_multi_device_dispatch_passes_count_without_changing_device_identity(self):
+        self.dispatcher.spec.num_devices = 2
+        self.put(AnyRule(), 3)
+        self.assertEqual(self.resolve(5)(), 3)
+        self.assertEqual(
+            self.store.get(*self.identity, (), {"x": AnyRule()}, num_devices=2),
+            (Argument("choice", 3),),
+        )
+        self.assertIsNone(self.store.get(*self.identity, (), {"x": AnyRule()}))
 
     def test_cached_any_does_not_hide_existing_exact_or_range(self):
         self.put(AnyRule(), 1)

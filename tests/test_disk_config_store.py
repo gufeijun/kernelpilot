@@ -50,6 +50,7 @@ class DiskConfigStoreTest(unittest.TestCase):
         self.assertEqual(document["kernel_id"], "gemm")
         self.assertEqual(document["backend"], "triton")
         self.assertEqual(document["device_identifier"], "nvidia_gpu_sm89")
+        self.assertEqual(document["num_devices"], 1)
         config = document["groups"][0]["configs"][0]
         self.assertEqual(config["dispatch_rules"]["batch_size"], 8)
         self.assertEqual(config["meta"]["create_at"], "1970-01-01T00:00:00.123456Z")
@@ -101,7 +102,12 @@ class DiskConfigStoreTest(unittest.TestCase):
     def test_identity_version_and_corrupt_files_rejected(self):
         self.put()
         original = self.path.read_text()
-        for key, value in (("schema_version", 2), ("kernel_id", "other")):
+        for key, value in (
+            ("schema_version", 2),
+            ("kernel_id", "other"),
+            ("num_devices", 2),
+            ("num_devices", True),
+        ):
             document = json.loads(original)
             document[key] = value
             self.path.write_text(json.dumps(document))

@@ -14,10 +14,12 @@ from .platform import (
     register_platform,
     torch_device,
 )
+from .tuning.group import TuneContext
 from .type import HyperVar, StaticVar
 
 __all__ = [
     "kernel",
+    "TuneContext",
     "tilelang_dim",
     "triton_jit",
     "ConfigStore",

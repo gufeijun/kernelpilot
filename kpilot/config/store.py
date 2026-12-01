@@ -35,6 +35,8 @@ class ConfigStore(ABC):
         device_identifier: str,
         static_args: tuple[Argument, ...],
         dispatch_rules: dict[str, DispatchRule],
+        *,
+        num_devices: int = 1,
     ) -> Optional[tuple[Argument, ...]]: ...
 
     @abstractmethod
@@ -48,6 +50,8 @@ class ConfigStore(ABC):
         hyper_args: tuple[Argument, ...],
         meta: Optional[ConfigMeta] = None,
         overwrite: bool = False,
+        *,
+        num_devices: int = 1,
     ) -> bool:
         """Return whether the configuration was written; False means create-only skipped it."""
         ...
@@ -59,6 +63,8 @@ class ConfigStore(ABC):
         backend: str,
         device_identifier: str,
         static_args: tuple[Argument, ...],
+        *,
+        num_devices: int = 1,
     ) -> tuple[KernelConfig, ...]:
         """Read all configurations for one static group, in insertion order."""
         ...

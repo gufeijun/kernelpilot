@@ -88,6 +88,7 @@ class PreloadedKernelDispatcher(KernelDispatcher):
             kernel_name=self.spec.kernel_name,
             backend=self.spec.backend,
             device_identifier=detect_platform().device_identifier,
+            num_devices=self.spec.num_devices,
             static_args=self.static_args,
             dispatch_rules=dispatch_case.rules,
         )
@@ -133,6 +134,7 @@ class PreloadedKernelDispatcher(KernelDispatcher):
                     kernel_name=self.spec.kernel_name,
                     backend=self.spec.backend,
                     device_identifier=detect_platform().device_identifier,
+                    num_devices=self.spec.num_devices,
                     static_args=self.static_args,
                     dispatch_rules=dispatch_case.rules,
                     hyper_args=hyper_args,

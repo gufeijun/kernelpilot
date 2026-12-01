@@ -44,6 +44,7 @@ class KernelSpec:
     hyper_params: tuple[Parameter, ...]
     configs: tuple[tuple[ParameterPrimitive, ...], ...]
     dispatch_key_fn: Optional[DispatchKeyFn] = None
+    num_devices: int = 1
     default_hyper_args: tuple[Argument, ...] = field(init=False)
 
     _static_param_name_set: frozenset[str] = field(
