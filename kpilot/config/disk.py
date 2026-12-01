@@ -1,4 +1,4 @@
-"""JSON configuration storage, one file per device/backend/kernel."""
+"""JSON configuration storage, one file per device/backend/kernel and device count."""
 
 import fcntl
 import json
@@ -49,23 +49,33 @@ class DiskConfigStore(ConfigStore):
         self.write_dir = self.read_dir if write_dir is None else Path(write_dir).expanduser()
 
     @staticmethod
-    def _relative_path(kernel_name: str, backend: str, device_identifier: str) -> Path:
+    def _relative_path(
+        kernel_name: str, backend: str, device_identifier: str, num_devices: int = 1
+    ) -> Path:
+        if type(num_devices) is not int or num_devices < 1:
+            raise ValueError("num_devices must be a positive integer")
         parts = (device_identifier, backend, kernel_name)
         device, backend, kernel = (
             quote(value, safe="") if value not in (".", "..") else "%2E" * len(value)
             for value in parts
         )
-        return Path(device, backend, kernel + ".json")
+        suffix = "" if num_devices == 1 else f".devices{num_devices}"
+        return Path(device, backend, kernel + suffix + ".json")
 
     @staticmethod
-    def _read(path: Path, kernel_name: str, backend: str, device_identifier: str) -> dict:
+    def _read(
+        path: Path, kernel_name: str, backend: str, device_identifier: str, num_devices: int = 1
+    ) -> dict:
         with path.open(encoding="utf-8") as source:
             document = json.load(source)
+        if isinstance(document, dict):
+            document.setdefault("num_devices", 1)
         expected = {
             "schema_version": 1,
             "device_identifier": device_identifier,
             "backend": backend,
             "kernel_id": kernel_name,
+            "num_devices": num_devices,
         }
         if not isinstance(document, dict) or any(
             type(document.get(key)) is not type(value) or document[key] != value
@@ -116,10 +126,14 @@ class DiskConfigStore(ConfigStore):
         backend: str,
         device_identifier: str,
         static_args: tuple[Argument, ...],
+        *,
+        num_devices: int = 1,
     ) -> tuple[KernelConfig, ...]:
-        path = self.read_dir / self._relative_path(kernel_name, backend, device_identifier)
+        path = self.read_dir / self._relative_path(
+            kernel_name, backend, device_identifier, num_devices
+        )
         try:
-            document = self._read(path, kernel_name, backend, device_identifier)
+            document = self._read(path, kernel_name, backend, device_identifier, num_devices)
         except FileNotFoundError:
             return ()
         group = self._groups(document).get(frozenset(static_args), {})
@@ -132,8 +146,12 @@ class DiskConfigStore(ConfigStore):
         device_identifier: str,
         static_args: tuple[Argument, ...],
         dispatch_rules: dict[str, DispatchRule],
+        *,
+        num_devices: int = 1,
     ) -> Optional[tuple[Argument, ...]]:
-        for config in self.load_all(kernel_name, backend, device_identifier, static_args):
+        for config in self.load_all(
+            kernel_name, backend, device_identifier, static_args, num_devices=num_devices
+        ):
             if config.dispatch_rules == dispatch_rules:
                 return config.hyper_args
         return None
@@ -165,8 +183,10 @@ class DiskConfigStore(ConfigStore):
         hyper_args: tuple[Argument, ...],
         meta: Optional[ConfigMeta] = None,
         overwrite: bool = False,
+        *,
+        num_devices: int = 1,
     ) -> bool:
-        relative = self._relative_path(kernel_name, backend, device_identifier)
+        relative = self._relative_path(kernel_name, backend, device_identifier, num_devices)
         record = {
             "dispatch_rules": {name: rule.marshal() for name, rule in dispatch_rules.items()},
             "hyper_args": _marshal_arguments(hyper_args),
@@ -185,13 +205,14 @@ class DiskConfigStore(ConfigStore):
         with path.with_suffix(".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             try:
-                document = self._read(path, kernel_name, backend, device_identifier)
+                document = self._read(path, kernel_name, backend, device_identifier, num_devices)
             except FileNotFoundError:
                 document = {
                     "schema_version": 1,
                     "device_identifier": device_identifier,
                     "backend": backend,
                     "kernel_id": kernel_name,
+                    "num_devices": num_devices,
                     "groups": [],
                 }
             groups = self._groups(document)
