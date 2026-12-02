@@ -1,0 +1,1083 @@
+{
+  "screen": "experiment/model_performance/results/l4_fresh_triton340",
+  "projection_screened": [4096, 1024],
+  "count_screened": 671,
+  "official_candidate_count": 1280,
+  "shared_memory_rejects_from_qkv_screen": [
+    [16, 256, 128, 1, 8, 5],
+    [16, 256, 128, 16, 8, 5],
+    [16, 256, 128, 32, 4, 4],
+    [16, 256, 128, 32, 8, 4],
+    [16, 256, 128, 64, 4, 4],
+    [16, 256, 128, 64, 4, 5],
+    [16, 256, 128, 64, 8, 4],
+    [32, 256, 128, 1, 4, 5],
+    [32, 256, 128, 1, 8, 4],
+    [32, 256, 128, 16, 4, 5],
+    [32, 256, 128, 16, 8, 4],
+    [32, 256, 128, 16, 8, 5],
+    [32, 256, 128, 32, 4, 4],
+    [32, 256, 128, 32, 4, 5],
+    [32, 256, 128, 64, 4, 4],
+    [32, 256, 128, 64, 4, 5],
+    [32, 256, 128, 64, 8, 4],
+    [64, 256, 128, 1, 8, 5],
+    [64, 256, 128, 16, 4, 4],
+    [64, 256, 128, 16, 4, 5],
+    [64, 256, 128, 16, 8, 4],
+    [64, 256, 128, 16, 8, 5],
+    [64, 256, 128, 32, 4, 5],
+    [64, 256, 128, 64, 4, 5],
+    [128, 128, 128, 1, 8, 5],
+    [128, 128, 128, 16, 4, 5],
+    [128, 128, 128, 16, 8, 5],
+    [128, 128, 128, 32, 4, 5],
+    [128, 128, 128, 64, 8, 5],
+    [128, 256, 128, 1, 4, 4],
+    [128, 256, 128, 1, 4, 5],
+    [128, 256, 128, 16, 4, 5],
+    [128, 256, 128, 32, 4, 4],
+    [128, 256, 128, 32, 4, 5],
+    [128, 256, 128, 32, 8, 4],
+    [128, 256, 128, 32, 8, 5],
+    [128, 256, 128, 64, 4, 4],
+    [128, 256, 128, 64, 4, 5],
+    [128, 256, 128, 64, 8, 5],
+    [256, 32, 128, 1, 4, 4],
+    [256, 32, 128, 1, 4, 5],
+    [256, 32, 128, 1, 8, 5],
+    [256, 32, 128, 16, 4, 4],
+    [256, 32, 128, 16, 8, 4],
+    [256, 32, 128, 32, 8, 4],
+    [256, 32, 128, 64, 4, 5],
+    [256, 64, 128, 1, 8, 4],
+    [256, 64, 128, 16, 4, 4],
+    [256, 64, 128, 16, 8, 5],
+    [256, 64, 128, 32, 8, 5],
+    [256, 64, 128, 64, 4, 4],
+    [256, 64, 128, 64, 8, 5],
+    [256, 128, 128, 1, 4, 4],
+    [256, 128, 128, 1, 8, 5],
+    [256, 128, 128, 16, 4, 5],
+    [256, 128, 128, 16, 8, 5],
+    [256, 128, 128, 32, 4, 4],
+    [256, 128, 128, 32, 4, 5],
+    [256, 128, 128, 32, 8, 5],
+    [256, 128, 128, 64, 4, 5],
+    [256, 128, 128, 64, 8, 4],
+    [256, 256, 64, 1, 8, 5],
+    [256, 256, 64, 16, 4, 5],
+    [256, 256, 64, 16, 8, 5],
+    [256, 256, 64, 64, 4, 5],
+    [256, 256, 64, 64, 8, 5],
+    [256, 256, 128, 1, 8, 3],
+    [256, 256, 128, 1, 8, 4],
+    [256, 256, 128, 1, 8, 5],
+    [256, 256, 128, 16, 8, 3],
+    [256, 256, 128, 16, 8, 4],
+    [256, 256, 128, 16, 8, 5],
+    [256, 256, 128, 32, 4, 3],
+    [256, 256, 128, 32, 4, 4],
+    [256, 256, 128, 32, 8, 3],
+    [256, 256, 128, 32, 8, 4],
+    [256, 256, 128, 64, 4, 3],
+    [256, 256, 128, 64, 4, 5],
+    [256, 256, 128, 64, 8, 4],
+    [256, 256, 128, 64, 8, 5]
+  ],
+  "candidates": [
+    [16, 32, 64, 32, 4, 5],
+    [16, 32, 128, 1, 4, 2],
+    [16, 32, 128, 1, 8, 4],
+    [16, 32, 128, 16, 4, 2],
+    [16, 32, 128, 16, 4, 5],
+    [16, 32, 128, 16, 8, 3],
+    [16, 32, 128, 16, 8, 4],
+    [16, 32, 128, 32, 4, 2],
+    [16, 32, 128, 32, 4, 3],
+    [16, 32, 128, 32, 4, 4],
+    [16, 32, 128, 32, 4, 5],
+    [16, 32, 128, 64, 4, 2],
+    [16, 32, 128, 64, 4, 3],
+    [16, 32, 128, 64, 4, 4],
+    [16, 32, 128, 64, 8, 3],
+    [16, 64, 64, 1, 4, 5],
+    [16, 64, 128, 1, 4, 2],
+    [16, 64, 128, 1, 4, 3],
+    [16, 64, 128, 1, 4, 4],
+    [16, 64, 128, 1, 4, 5],
+    [16, 64, 128, 16, 4, 4],
+    [16, 64, 128, 16, 4, 5],
+    [16, 64, 128, 16, 8, 2],
+    [16, 64, 128, 16, 8, 3],
+    [16, 64, 128, 16, 8, 5],
+    [16, 64, 128, 32, 4, 4],
+    [16, 64, 128, 32, 8, 2],
+    [16, 64, 128, 64, 4, 5],
+    [16, 64, 128, 64, 8, 3],
+    [16, 128, 64, 1, 8, 3],
+    [16, 128, 128, 1, 4, 3],
+    [16, 128, 128, 1, 4, 5],
+    [16, 128, 128, 1, 8, 3],
+    [16, 128, 128, 16, 4, 3],
+    [16, 128, 128, 16, 4, 4],
+    [16, 128, 128, 16, 4, 5],
+    [16, 128, 128, 32, 4, 4],
+    [16, 128, 128, 32, 8, 5],
+    [16, 128, 128, 64, 4, 3],
+    [16, 128, 128, 64, 4, 4],
+    [16, 128, 128, 64, 8, 4],
+    [16, 128, 128, 64, 8, 5],
+    [16, 256, 64, 64, 8, 3],
+    [16, 256, 128, 16, 4, 3],
+    [32, 32, 64, 16, 4, 5],
+    [32, 32, 128, 1, 4, 3],
+    [32, 32, 128, 1, 4, 4],
+    [32, 32, 128, 1, 8, 3],
+    [32, 32, 128, 1, 8, 4],
+    [32, 32, 128, 16, 4, 2],
+    [32, 32, 128, 16, 4, 4],
+    [32, 32, 128, 16, 4, 5],
+    [32, 32, 128, 16, 8, 4],
+    [32, 32, 128, 32, 4, 2],
+    [32, 32, 128, 32, 8, 2],
+    [32, 32, 128, 32, 8, 3],
+    [32, 32, 128, 64, 4, 2],
+    [32, 32, 128, 64, 4, 5],
+    [32, 32, 128, 64, 8, 3],
+    [32, 32, 128, 64, 8, 4],
+    [32, 64, 64, 16, 8, 4],
+    [32, 64, 128, 1, 4, 2],
+    [32, 64, 128, 1, 4, 4],
+    [32, 64, 128, 1, 8, 3],
+    [32, 64, 128, 16, 4, 5],
+    [32, 64, 128, 16, 8, 5],
+    [32, 64, 128, 32, 4, 5],
+    [32, 64, 128, 32, 8, 2],
+    [32, 64, 128, 32, 8, 3],
+    [32, 64, 128, 32, 8, 4],
+    [32, 64, 128, 64, 4, 2],
+    [32, 64, 128, 64, 4, 3],
+    [32, 64, 128, 64, 8, 2],
+    [32, 64, 128, 64, 8, 3],
+    [32, 64, 128, 64, 8, 4],
+    [32, 128, 64, 32, 8, 4],
+    [32, 128, 128, 1, 4, 2],
+    [32, 128, 128, 32, 4, 2],
+    [32, 128, 128, 32, 8, 3],
+    [32, 128, 128, 64, 8, 3],
+    [32, 256, 64, 16, 8, 3],
+    [32, 256, 128, 32, 4, 2],
+    [64, 32, 64, 64, 4, 3],
+    [64, 32, 128, 1, 4, 2],
+    [64, 32, 128, 16, 4, 2],
+    [64, 32, 128, 32, 4, 2],
+    [64, 32, 128, 64, 8, 3],
+    [64, 64, 64, 32, 4, 5],
+    [64, 64, 128, 1, 4, 3],
+    [64, 64, 128, 16, 4, 2],
+    [64, 64, 128, 32, 8, 3],
+    [64, 64, 128, 32, 8, 4],
+    [64, 64, 128, 64, 4, 3],
+    [64, 64, 128, 64, 4, 4],
+    [64, 128, 64, 16, 4, 3],
+    [64, 128, 128, 16, 4, 2],
+    [64, 128, 128, 16, 4, 3],
+    [64, 128, 128, 32, 4, 2],
+    [64, 128, 128, 32, 4, 3],
+    [64, 256, 64, 64, 4, 3],
+    [64, 256, 128, 64, 8, 3],
+    [128, 32, 64, 16, 4, 3],
+    [128, 32, 128, 1, 4, 2],
+    [128, 32, 128, 16, 8, 3],
+    [128, 32, 128, 32, 8, 3],
+    [128, 32, 128, 64, 4, 2],
+    [128, 32, 128, 64, 8, 3],
+    [128, 64, 64, 32, 4, 3],
+    [128, 64, 128, 1, 4, 3],
+    [128, 64, 128, 16, 4, 2],
+    [128, 64, 128, 64, 4, 2],
+    [128, 64, 128, 64, 4, 3],
+    [128, 128, 64, 1, 4, 4],
+    [128, 128, 64, 16, 4, 3],
+    [128, 128, 64, 32, 4, 4],
+    [128, 128, 128, 16, 8, 3],
+    [128, 128, 128, 16, 8, 4],
+    [128, 128, 128, 64, 8, 3],
+    [128, 256, 64, 16, 8, 3],
+    [128, 256, 128, 1, 8, 2],
+    [256, 32, 64, 16, 8, 3],
+    [256, 32, 128, 16, 4, 3],
+    [256, 64, 64, 16, 8, 3],
+    [256, 64, 128, 32, 8, 3],
+    [256, 128, 64, 64, 8, 3],
+    [256, 128, 128, 64, 8, 2],
+    [256, 256, 64, 1, 8, 3],
+    [256, 256, 128, 1, 8, 2]
+  ],
+  "selection_reasons": [
+    {
+      "config": [16, 32, 64, 32, 4, 5],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 1, 4, 2],
+      "reasons": [
+        "additional_ranked:M=4:dynamic"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 1, 8, 4],
+      "reasons": [
+        "additional_ranked:M=1:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 16, 4, 2],
+      "reasons": [
+        "additional_ranked:M=8:dynamic"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 16, 4, 5],
+      "reasons": [
+        "best_BK128:M=8:dynamic",
+        "scheduler_settings",
+        "tile_geometry",
+        "top4:M=4:dynamic",
+        "top4:M=4:exact",
+        "top4:M=8:dynamic",
+        "top4:M=8:exact"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 16, 8, 3],
+      "reasons": [
+        "additional_ranked:M=1:exact"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 16, 8, 4],
+      "reasons": [
+        "additional_ranked:M=1:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 32, 4, 2],
+      "reasons": [
+        "additional_ranked:M=4:dynamic"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 32, 4, 3],
+      "reasons": [
+        "top4:M=32:dynamic",
+        "top4:M=32:exact"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 32, 4, 4],
+      "reasons": [
+        "top4:M=32:native_n_static",
+        "top4:M=4:dynamic",
+        "top4:M=4:native_n_static",
+        "top4:M=8:dynamic"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 32, 4, 5],
+      "reasons": [
+        "best_BK128:M=4:dynamic",
+        "best_BK128:M=4:exact",
+        "scheduler_settings",
+        "top4:M=4:dynamic",
+        "top4:M=4:exact",
+        "top4:M=8:exact"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 64, 4, 2],
+      "reasons": [
+        "scheduler_settings"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 64, 4, 3],
+      "reasons": [
+        "best_BK128:M=32:dynamic",
+        "best_BK128:M=32:exact",
+        "scheduler_settings",
+        "top4:M=32:dynamic",
+        "top4:M=32:exact"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 64, 4, 4],
+      "reasons": [
+        "best_BK128:M=32:native_n_static",
+        "best_BK128:M=4:native_n_static",
+        "best_BK128:M=8:native_n_static",
+        "scheduler_settings",
+        "top4:M=32:dynamic",
+        "top4:M=32:native_n_static",
+        "top4:M=4:dynamic",
+        "top4:M=4:native_n_static",
+        "top4:M=8:dynamic",
+        "top4:M=8:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 32, 128, 64, 8, 3],
+      "reasons": [
+        "additional_ranked:M=1:exact"
+      ]
+    },
+    {
+      "config": [16, 64, 64, 1, 4, 5],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 1, 4, 2],
+      "reasons": [
+        "additional_ranked:M=1:dynamic"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 1, 4, 3],
+      "reasons": [
+        "top4:M=1:dynamic",
+        "top4:M=1:exact",
+        "top4:M=1:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 1, 4, 4],
+      "reasons": [
+        "best_BK128:M=1:dynamic",
+        "best_BK128:M=1:native_n_static",
+        "scheduler_settings",
+        "tile_geometry",
+        "top4:M=1:dynamic",
+        "top4:M=1:native_n_static",
+        "top4:M=32:native_n_static",
+        "top4:M=8:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 1, 4, 5],
+      "reasons": [
+        "scheduler_settings",
+        "top4:M=1:exact"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 16, 4, 4],
+      "reasons": [
+        "scheduler_settings",
+        "top4:M=1:dynamic",
+        "top4:M=1:native_n_static",
+        "top4:M=4:native_n_static",
+        "top4:M=8:dynamic",
+        "top4:M=8:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 16, 4, 5],
+      "reasons": [
+        "best_BK128:M=1:exact",
+        "top4:M=1:exact",
+        "top4:M=4:exact"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 16, 8, 2],
+      "reasons": [
+        "additional_ranked:M=8:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 16, 8, 3],
+      "reasons": [
+        "top4:M=32:exact"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 16, 8, 5],
+      "reasons": [
+        "additional_ranked:M=4:exact"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 32, 4, 4],
+      "reasons": [
+        "scheduler_settings",
+        "top4:M=1:dynamic",
+        "top4:M=1:native_n_static",
+        "top4:M=4:native_n_static",
+        "top4:M=8:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 32, 8, 2],
+      "reasons": [
+        "additional_ranked:M=32:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 64, 4, 5],
+      "reasons": [
+        "scheduler_settings",
+        "top4:M=1:exact",
+        "top4:M=8:exact"
+      ]
+    },
+    {
+      "config": [16, 64, 128, 64, 8, 3],
+      "reasons": [
+        "top4:M=32:exact"
+      ]
+    },
+    {
+      "config": [16, 128, 64, 1, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 1, 4, 3],
+      "reasons": [
+        "additional_ranked:M=8:dynamic"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 1, 4, 5],
+      "reasons": [
+        "additional_ranked:M=4:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 1, 8, 3],
+      "reasons": [
+        "additional_ranked:M=1:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 16, 4, 3],
+      "reasons": [
+        "additional_ranked:M=1:exact"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 16, 4, 4],
+      "reasons": [
+        "additional_ranked:M=4:dynamic"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 16, 4, 5],
+      "reasons": [
+        "additional_ranked:M=8:dynamic"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 32, 4, 4],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 32, 8, 5],
+      "reasons": [
+        "additional_ranked:M=1:dynamic"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 64, 4, 3],
+      "reasons": [
+        "additional_ranked:M=8:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 64, 4, 4],
+      "reasons": [
+        "additional_ranked:M=4:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 64, 8, 4],
+      "reasons": [
+        "additional_ranked:M=4:native_n_static"
+      ]
+    },
+    {
+      "config": [16, 128, 128, 64, 8, 5],
+      "reasons": [
+        "additional_ranked:M=1:dynamic"
+      ]
+    },
+    {
+      "config": [16, 256, 64, 64, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [16, 256, 128, 16, 4, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [32, 32, 64, 16, 4, 5],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 1, 4, 3],
+      "reasons": [
+        "best_BK128:M=8:exact",
+        "scheduler_settings",
+        "tile_geometry",
+        "top4:M=8:exact"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 1, 4, 4],
+      "reasons": [
+        "top4:M=32:dynamic",
+        "top4:M=32:native_n_static"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 1, 8, 3],
+      "reasons": [
+        "scheduler_settings"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 1, 8, 4],
+      "reasons": [
+        "additional_ranked:M=32:native_n_static"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 16, 4, 2],
+      "reasons": [
+        "additional_ranked:M=32:dynamic"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 16, 4, 4],
+      "reasons": [
+        "additional_ranked:M=8:native_n_static"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 16, 4, 5],
+      "reasons": [
+        "top4:M=4:exact"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 16, 8, 4],
+      "reasons": [
+        "scheduler_settings"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 32, 4, 2],
+      "reasons": [
+        "additional_ranked:M=32:dynamic"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 32, 8, 2],
+      "reasons": [
+        "additional_ranked:M=32:native_n_static"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 32, 8, 3],
+      "reasons": [
+        "additional_ranked:M=8:exact"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 64, 4, 2],
+      "reasons": [
+        "additional_ranked:M=128:exact"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 64, 4, 5],
+      "reasons": [
+        "top4:M=128:exact"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 64, 8, 3],
+      "reasons": [
+        "additional_ranked:M=4:exact"
+      ]
+    },
+    {
+      "config": [32, 32, 128, 64, 8, 4],
+      "reasons": [
+        "scheduler_settings"
+      ]
+    },
+    {
+      "config": [32, 64, 64, 16, 8, 4],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 1, 4, 2],
+      "reasons": [
+        "additional_ranked:M=128:dynamic"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 1, 4, 4],
+      "reasons": [
+        "additional_ranked:M=32:exact"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 1, 8, 3],
+      "reasons": [
+        "additional_ranked:M=4:exact"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 16, 4, 5],
+      "reasons": [
+        "additional_ranked:M=8:exact"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 16, 8, 5],
+      "reasons": [
+        "scheduler_settings"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 32, 4, 5],
+      "reasons": [
+        "additional_ranked:M=8:exact"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 32, 8, 2],
+      "reasons": [
+        "scheduler_settings"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 32, 8, 3],
+      "reasons": [
+        "top4:M=128:exact"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 32, 8, 4],
+      "reasons": [
+        "additional_ranked:M=32:exact"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 64, 4, 2],
+      "reasons": [
+        "additional_ranked:M=128:native_n_static"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 64, 4, 3],
+      "reasons": [
+        "additional_ranked:M=32:exact"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 64, 8, 2],
+      "reasons": [
+        "additional_ranked:M=32:dynamic"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 64, 8, 3],
+      "reasons": [
+        "best_BK128:M=128:exact",
+        "scheduler_settings",
+        "tile_geometry",
+        "top4:M=128:exact"
+      ]
+    },
+    {
+      "config": [32, 64, 128, 64, 8, 4],
+      "reasons": [
+        "additional_ranked:M=128:exact"
+      ]
+    },
+    {
+      "config": [32, 128, 64, 32, 8, 4],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [32, 128, 128, 1, 4, 2],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [32, 128, 128, 32, 4, 2],
+      "reasons": [
+        "additional_ranked:M=256:native_n_static"
+      ]
+    },
+    {
+      "config": [32, 128, 128, 32, 8, 3],
+      "reasons": [
+        "additional_ranked:M=256:exact"
+      ]
+    },
+    {
+      "config": [32, 128, 128, 64, 8, 3],
+      "reasons": [
+        "additional_ranked:M=256:exact"
+      ]
+    },
+    {
+      "config": [32, 256, 64, 16, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [32, 256, 128, 32, 4, 2],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [64, 32, 64, 64, 4, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [64, 32, 128, 1, 4, 2],
+      "reasons": [
+        "best_BK128:M=128:native_n_static",
+        "scheduler_settings",
+        "tile_geometry",
+        "top4:M=128:dynamic",
+        "top4:M=128:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 32, 128, 16, 4, 2],
+      "reasons": [
+        "best_BK128:M=128:dynamic",
+        "scheduler_settings",
+        "top4:M=128:dynamic",
+        "top4:M=128:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 32, 128, 32, 4, 2],
+      "reasons": [
+        "scheduler_settings",
+        "top4:M=128:dynamic",
+        "top4:M=128:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 32, 128, 64, 8, 3],
+      "reasons": [
+        "top4:M=128:exact"
+      ]
+    },
+    {
+      "config": [64, 64, 64, 32, 4, 5],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [64, 64, 128, 1, 4, 3],
+      "reasons": [
+        "additional_ranked:M=128:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 64, 128, 16, 4, 2],
+      "reasons": [
+        "top4:M=256:dynamic",
+        "top4:M=256:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 64, 128, 32, 8, 3],
+      "reasons": [
+        "best_BK128:M=256:dynamic",
+        "best_BK128:M=256:exact",
+        "best_BK128:M=256:native_n_static",
+        "scheduler_settings",
+        "tile_geometry",
+        "top4:M=256:dynamic",
+        "top4:M=256:exact",
+        "top4:M=256:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 64, 128, 32, 8, 4],
+      "reasons": [
+        "top4:M=256:dynamic",
+        "top4:M=256:exact",
+        "top4:M=256:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 64, 128, 64, 4, 3],
+      "reasons": [
+        "top4:M=256:dynamic",
+        "top4:M=256:exact",
+        "top4:M=256:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 64, 128, 64, 4, 4],
+      "reasons": [
+        "top4:M=256:exact"
+      ]
+    },
+    {
+      "config": [64, 128, 64, 16, 4, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [64, 128, 128, 16, 4, 2],
+      "reasons": [
+        "top4:M=1024:dynamic"
+      ]
+    },
+    {
+      "config": [64, 128, 128, 16, 4, 3],
+      "reasons": [
+        "best_BK128:M=1024:exact",
+        "best_BK128:M=1024:native_n_static",
+        "scheduler_settings",
+        "tile_geometry",
+        "top4:M=1024:dynamic",
+        "top4:M=1024:exact",
+        "top4:M=1024:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 128, 128, 32, 4, 2],
+      "reasons": [
+        "additional_ranked:M=1024:native_n_static"
+      ]
+    },
+    {
+      "config": [64, 128, 128, 32, 4, 3],
+      "reasons": [
+        "stock"
+      ]
+    },
+    {
+      "config": [64, 256, 64, 64, 4, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [64, 256, 128, 64, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [128, 32, 64, 16, 4, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [128, 32, 128, 1, 4, 2],
+      "reasons": [
+        "tile_geometry",
+        "top4:M=128:dynamic",
+        "top4:M=128:native_n_static"
+      ]
+    },
+    {
+      "config": [128, 32, 128, 16, 8, 3],
+      "reasons": [
+        "additional_ranked:M=256:dynamic"
+      ]
+    },
+    {
+      "config": [128, 32, 128, 32, 8, 3],
+      "reasons": [
+        "additional_ranked:M=256:dynamic"
+      ]
+    },
+    {
+      "config": [128, 32, 128, 64, 4, 2],
+      "reasons": [
+        "additional_ranked:M=128:dynamic"
+      ]
+    },
+    {
+      "config": [128, 32, 128, 64, 8, 3],
+      "reasons": [
+        "additional_ranked:M=256:native_n_static"
+      ]
+    },
+    {
+      "config": [128, 64, 64, 32, 4, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [128, 64, 128, 1, 4, 3],
+      "reasons": [
+        "top4:M=1024:dynamic"
+      ]
+    },
+    {
+      "config": [128, 64, 128, 16, 4, 2],
+      "reasons": [
+        "additional_ranked:M=1024:dynamic"
+      ]
+    },
+    {
+      "config": [128, 64, 128, 64, 4, 2],
+      "reasons": [
+        "additional_ranked:M=1024:exact"
+      ]
+    },
+    {
+      "config": [128, 64, 128, 64, 4, 3],
+      "reasons": [
+        "best_BK128:M=1024:dynamic",
+        "tile_geometry",
+        "top4:M=1024:dynamic",
+        "top4:M=1024:exact",
+        "top4:M=1024:native_n_static"
+      ]
+    },
+    {
+      "config": [128, 128, 64, 1, 4, 4],
+      "reasons": [
+        "additional_ranked:M=1024:exact"
+      ]
+    },
+    {
+      "config": [128, 128, 64, 16, 4, 3],
+      "reasons": [
+        "additional_ranked:M=1024:dynamic"
+      ]
+    },
+    {
+      "config": [128, 128, 64, 32, 4, 4],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [128, 128, 128, 16, 8, 3],
+      "reasons": [
+        "top4:M=1024:exact",
+        "top4:M=1024:native_n_static"
+      ]
+    },
+    {
+      "config": [128, 128, 128, 16, 8, 4],
+      "reasons": [
+        "additional_ranked:M=1024:native_n_static"
+      ]
+    },
+    {
+      "config": [128, 128, 128, 64, 8, 3],
+      "reasons": [
+        "tile_geometry",
+        "top4:M=1024:exact",
+        "top4:M=1024:native_n_static"
+      ]
+    },
+    {
+      "config": [128, 256, 64, 16, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [128, 256, 128, 1, 8, 2],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [256, 32, 64, 16, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [256, 32, 128, 16, 4, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [256, 64, 64, 16, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [256, 64, 128, 32, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [256, 128, 64, 64, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [256, 128, 128, 64, 8, 2],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [256, 256, 64, 1, 8, 3],
+      "reasons": [
+        "tile_geometry"
+      ]
+    },
+    {
+      "config": [256, 256, 128, 1, 8, 2],
+      "reasons": [
+        "tile_geometry"
+      ]
+    }
+  ],
+  "distinct_geometries": 40
+}
