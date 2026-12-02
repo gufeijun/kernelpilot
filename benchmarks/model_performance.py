@@ -1,4 +1,4 @@
-"""Measure Qwen3 FP8 prefill/decode, or tune its four FP8 projections.
+"""Measure Qwen3 FP8 prefill/decode, or tune its individual Triton kernels.
 
 From the repo root, use a CUDA-enabled Python environment. The reference
 environment is Python 3.12, PyTorch 2.8.0, Triton 3.4.0, SGLang 0.5.4.post3:
@@ -7,18 +7,30 @@ environment is Python 3.12, PyTorch 2.8.0, Triton 3.4.0, SGLang 0.5.4.post3:
     python -m pip install 'sglang==0.5.4.post3' 'torch==2.8.0' 'triton==3.4.0'
     python benchmarks/model_performance.py run --out benchmarks/results/model
     python benchmarks/model_performance.py tune --out benchmarks/results/tuning
-    python benchmarks/model_performance.py run --winners benchmarks/results/tuning/winners.json \
-        --out benchmarks/results/retuned
+    python benchmarks/model_performance.py run --force-tune \
+        --config-dir benchmarks/results/new-configs --out benchmarks/results/retuned
 
 The script can fetch the pinned SGLang commit and the pinned model revision.
 Use --sglang-src and --model to reuse a clean pinned checkout and local model
 snapshot. The CUDA device is chosen with CUDA_VISIBLE_DEVICES. Use one GPU
-process at a time for tuning and measurement. Run uses the bundled L4 winners
-unless --winners is provided. --execution can select eager, graph, or both.
+process at a time for tuning and measurement. Run loads native tuner outputs
+from configs/sglang and configs/kernelpilot, and tunes missing entries. The
+L4 configs bundled here are native tuner outputs from this matrix. --force-tune (or the
+explicit tune mode) refreshes all requested entries. Use --config-dir for
+a separate copy of the native configurations.
+--execution can select eager, graph, or both.
 
 Run times the decoder backbone from precomputed embeddings through final RMSNorm.
 It excludes embedding lookup, the LM head, tokenization and KV preparation.
-The three tuned groups independently search the same 128-candidate manifest.
+The default matrix is batch-1 prefill at 64, 128, 256, 512, and 1024 tokens,
+and one-step decode at batch 1, 2, 4, 8, and 16 with a 1024-token KV context.
+KernelPilot and SGLang tune independently using the same candidate sets.
+The model comparison records only those two tuned paths. SGLang defaults
+provide the reference output for correctness checks.
+GEMM, FP8 activation quantization, prefill/decode attention, no-residual
+RMSNorm, and SwiGLU all run Triton on both paths. Each device kernel has
+its own KernelPilot registration. Native residual RMSNorm, RoPE and KV
+stores are shared where the pinned SGLang path has no direct Triton switch.
 The manifest records the 80 shared-memory rejects from the earlier QKV screen,
 and why each selected configuration was kept.
 """
@@ -34,13 +46,17 @@ import subprocess
 import sys
 import time
 from collections import defaultdict
+from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 from types import FunctionType, SimpleNamespace
+from unittest.mock import patch
 
-os.environ["KPILOT_TUNE_MODE"] = "off"
+if "KPILOT_BENCH_NATIVE_REQUEST" not in os.environ:
+    os.environ["KPILOT_TUNE_MODE"] = "on_miss"
+    os.environ["KPILOT_TUNE_SAVE_MODE"] = "overwrite"
 os.environ["KPILOT_DISABLE_DEFAULT_HYPER_ARGS"] = "1"
 os.environ["USE_TRITON_W8A8_FP8_KERNEL"] = "1"
 os.environ["SGLANG_SUPPORT_CUTLASS_BLOCK_FP8"] = "0"
@@ -54,11 +70,12 @@ from triton.runtime.errors import OutOfResources
 
 import kpilot as kp
 from kpilot.config.disk import DiskConfigStore
-from kpilot.dispatch.context import specialize_values
 from kpilot.dispatch.rule import ExactRule
 from kpilot.kernel.parameter import Argument
 
 CONFIG_DIR = Path(__file__).with_name("configs")
+# Persisted identity of the shared block-FP8 GEMM registered by the benchmark.
+MODEL_KERNEL = "qwen3_gemm_fp8"
 SGLANG_COMMIT = "09938e1f82334a98c124ae3352d893480963775f"
 SGLANG_REMOTE = "https://github.com/sgl-project/sglang.git"
 MODEL_ID = "Qwen/Qwen3-0.6B-FP8"
@@ -69,13 +86,13 @@ PROJECTIONS = {
     "gate_up": (6144, 1024),
     "down": (1024, 3072),
 }
-PREFILL = ((1, 32), (1, 128), (1, 256), (1, 1024))
-DECODE = tuple((b, s) for b in (1, 4, 8) for s in (32, 512, 2048))
+PREFILL = tuple((1, seq) for seq in (64, 128, 256, 512, 1024))
+DECODE = tuple((batch, 1024) for batch in (1, 2, 4, 8, 16))
 BUCKETS = {"prefill": PREFILL, "decode": DECODE}
 POINTS = sorted({s for _, s in PREFILL} | {b for b, _ in DECODE})
 HYPER = ("BLOCK_SIZE_M", "BLOCK_SIZE_N", "BLOCK_SIZE_K", "GROUP_SIZE_M", "num_warps", "num_stages")
 STOCK = (64, 128, 128, 32, 4, 3)
-MODES = ("stock", "dynamic", "native_n_static", "exact")
+MODES = ("dynamic", "exact")
 MODEL_CONSTANTS = (
     "N",
     "K",
@@ -137,14 +154,18 @@ def model_path(path):
     return path.resolve()
 
 
-def candidate_space(path, source):
-    manifest = json.loads(path.read_text())
+def load_sglang_tuner(source):
     spec = importlib.util.spec_from_file_location(
         "sglang_fp8_space", source / "benchmark/kernels/quantization/tuning_block_wise_kernel.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    official = {tuple(row[name] for name in HYPER) for row in module.get_configs_compute_bound()}
+    return module
+
+
+def candidate_space(path, tuner):
+    manifest = json.loads(path.read_text())
+    official = {tuple(row[name] for name in HYPER) for row in tuner.get_configs_compute_bound()}
     selected = tuple(map(tuple, manifest["candidates"]))
     excluded = set(map(tuple, manifest["shared_memory_rejects_from_qkv_screen"]))
     if (
@@ -286,125 +307,164 @@ def save_summary(path, filename, data, axes):
             )
 
 
-def validate_winners(winners, candidates):
-    if set(winners) != {f"{n},{k}" for n, k in PROJECTIONS.values()}:
-        raise ValueError("Winner file must cover all four Qwen3 FP8 projections")
-    for shape, groups in winners.items():
-        if set(groups) != set(MODES[1:]):
-            raise ValueError(f"{shape}: winner file does not cover the three tuned modes")
-        for group, points in groups.items():
-            if set(points) != set(map(str, POINTS)) or any(
-                tuple(config) not in candidates for config in points.values()
-            ):
-                raise ValueError(f"{shape} {group}: unsupported shape or configuration")
+def model_static_args(n, k, phase, axis="M"):
+    return (Argument("N", n), Argument("K", k), Argument("phase", phase), Argument("axis", axis))
 
 
-def tune(args, upstream, candidates):
-    """Serial search, with a common shortlist and independent winner selection."""
-    rng = random.Random(42019)
-    winners = {}
-    groups = MODES[1:]
-    raw_path = args.out / "tune_rounds.csv"
-    with raw_path.open("w", newline="") as stream:
+def model_rules(phase, buckets):
+    for batch, seq in buckets:
+        m = batch * seq if phase == "prefill" else batch
+        yield m, {"batch_size": ExactRule(batch), "seq_len": ExactRule(seq), "M": ExactRule(m)}
+
+
+def checked_config(hyper, candidates):
+    if hyper.keys() != set(HYPER):
+        raise ValueError(f"Invalid FP8 config keys: {hyper}")
+    config = tuple(hyper[name] for name in HYPER)
+    if any(type(value) is not int for value in config) or config not in candidates:
+        raise ValueError(f"FP8 config outside the benchmark shortlist: {hyper}")
+    return config
+
+
+def prepare_sglang(args, tuner, upstream, candidates, projections, force, *, modes=("dynamic",)):
+    """Use SGLang's tuning loop, timing routine, and native JSON writer."""
+    configs = {}
+    device_name = tuner.get_device_name().replace(" ", "_")
+    original_benchmark = tuner.benchmark_config
+    with (args.out / "sglang_tune_rounds.csv").open("a", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(
-            ("projection", "M", "N", "K", "group", "config", "stage", "round", "us", "status")
-        )
-        for projection, (n, k) in PROJECTIONS.items():
-            result = winners[f"{n},{k}"] = {mode: {} for mode in groups}
-            for m in POINTS:
-                # The ring of independent weights exceeds the L4's 48 MiB L2.
-                fixture = tuple(
-                    inputs(m, n, k, 42019 + seed) for seed in range((48 << 20) // (n * k) + 1)
+        if stream.tell() == 0:
+            writer.writerow(("mode", "N", "K", "M", "config", "upstream_score_us", "status"))
+        for mode in modes:
+            directory = args.config_dir / "sglang"
+            if mode != "dynamic":
+                directory /= mode
+            for n, k in projections:
+                path = directory / (
+                    f"N={n},K={k},device_name={device_name},"
+                    "dtype=fp8_w8a8,block_shape=[128, 128].json"
                 )
-                launch(upstream._w8a8_block_fp8_matmul, STOCK, *fixture[0])
-                expected = fixture[0][-1].clone()
-                with specialize_values({"M": ExactRule(m)}):
-                    jits = {mode: make_jit(upstream, mode) for mode in groups}
-
-                def graph_for(mode, config, jits=jits, fixture=fixture):
-                    calls = [partial(launch, jits[mode], config, *operand) for operand in fixture]
-                    return device_graph(calls)
-
-                def row(mode, config, stage, trial, us, status, cell=(projection, m, n, k)):
-                    writer.writerow((*cell, mode, json.dumps(config), stage, trial, us, status))
-
-                coarse = {}
-                configs = list(candidates)
-                rng.shuffle(configs)
-                for config in configs:
-                    order = list(groups)
-                    rng.shuffle(order)
-                    timings = {}
-                    for mode in order:
-                        try:
-                            fixture[0][-1].fill_(float("nan"))
-                            compiled = launch(jits[mode], config, *fixture[0])
-                            check_signature(compiled, mode, m)
-                            torch.testing.assert_close(
-                                fixture[0][-1], expected, atol=0.1, rtol=0.02
+                points = json.loads(path.read_text()) if path.is_file() else {}
+                disk_configs = {int(m): config for m, config in points.items()}
+                missing = [m for m in POINTS if force or m not in disk_configs]
+                for m, config in disk_configs.items():
+                    if m in POINTS and m not in missing:
+                        checked_config(config, candidates)
+                if missing:
+                    with patch.object(tuner, "_w8a8_block_fp8_matmul", make_jit(upstream, mode)):
+                        for m in missing:
+                            disk_configs[m] = tune_sglang_bucket(
+                                tuner, original_benchmark, writer, candidates, mode, m, n, k
                             )
-                            timings[mode] = graph_for(mode, config)
-                        except (OutOfResources, triton.CompilationError) as error:
-                            reason = str(error).strip().partition("\n")[0] or type(error).__name__
-                            row(mode, config, "coarse", "", "", reason)
-                        except AssertionError as error:
-                            reason = str(error).strip().partition("\n")[0] or "validation failed"
-                            row(
-                                mode,
-                                config,
-                                "coarse",
-                                "",
-                                "",
-                                f"incorrect: {reason}",
-                            )
-                    for trial in range(3):
-                        for mode in rng.sample(list(timings), len(timings)):
-                            us = timings[mode]()
-                            row(mode, config, "coarse", trial, us, "ok")
-                            coarse.setdefault((mode, config), []).append(us)
-
-                finalists = {}
-                for mode in groups:
-                    ranked = sorted(
-                        (median(samples), config)
-                        for (group, config), samples in coarse.items()
-                        if group == mode
-                    )
-                    if not ranked:
-                        raise RuntimeError(f"No valid candidate for {projection} M={m} {mode}")
-                    selected = {config for _, config in ranked[:8]}
-                    aligned = next((config for _, config in ranked if config[2] == 128), None)
-                    if aligned is not None:
-                        selected.add(aligned)
-                    finalists.update(
-                        ((mode, config), graph_for(mode, config)) for config in sorted(selected)
-                    )
-                refined = defaultdict(list)
-                for trial in range(args.rounds):
-                    for mode, config in rng.sample(list(finalists), len(finalists)):
-                        us = finalists[mode, config]()
-                        refined[mode, config].append(us)
-                        row(mode, config, "refine", trial, us, "ok")
-                for mode in groups:
-                    result[mode][str(m)] = min(
-                        (median(samples), config)
-                        for (group, config), samples in refined.items()
-                        if group == mode
-                    )[1]
-                for trial in range(21):
-                    for mode in rng.sample(list(groups), len(groups)):
-                        config = result[mode][str(m)]
-                        row(mode, config, "heldout", trial, finalists[mode, config](), "ok")
-                stream.flush()
-                dump(args.out / "winners.json", winners)
+                    directory.mkdir(parents=True, exist_ok=True)
+                    with TemporaryDirectory(dir=directory) as temp:
+                        tuner.save_configs(n, k, 128, 128, disk_configs, temp)
+                        (Path(temp) / path.name).replace(path)
                 print(
-                    f"{projection} M={m}: tuned {len(candidates)} candidates per group", flush=True
+                    f"{path}: {'tuned ' + str(len(missing)) if missing else 'loaded'}", flush=True
                 )
-                for jit in jits.values():
-                    caches = jit.device_caches.get(torch.cuda.current_device())
-                    if caches:
-                        caches[0].clear()
+                configs[mode, n, k] = {m: disk_configs[m] for m in POINTS}
+    return configs
+
+
+def tune_sglang_bucket(tuner, original_benchmark, writer, candidates, mode, m, n, k):
+    reference = None
+
+    def checked(a, b, sa, sb, block, config, dtype, *, num_iters):
+        nonlocal reference
+        try:
+            if reference is None:
+                reference = torch.empty((m, n), dtype=dtype, device=a.device)
+                launch(tuner._w8a8_block_fp8_matmul, STOCK, a, b, sa, sb, reference)
+            output = tuner.w8a8_block_matmul(a, b, sa, sb, block, config, dtype)
+            torch.testing.assert_close(output, reference, atol=0.1, rtol=0.02)
+            score = original_benchmark(a, b, sa, sb, block, config, dtype, num_iters=num_iters)
+        except (OutOfResources, triton.CompilationError, AssertionError) as error:
+            reason = str(error).strip().partition("\n")[0] or type(error).__name__
+            writer.writerow((mode, n, k, m, json.dumps(config), "", reason))
+            return float("inf")
+        writer.writerow((mode, n, k, m, json.dumps(config), score, "ok"))
+        return score
+
+    configs = [dict(zip(HYPER, candidate)) for candidate in candidates]
+    with patch.object(tuner, "benchmark_config", checked):
+        return tuner.tune(m, n, k, [128, 128], torch.bfloat16, configs, "fp8")
+
+
+def config_for(store, kernel, device, static, rule):
+    return next(
+        (
+            config
+            for config in store.load_all(kernel, "triton", device, static)
+            if config.dispatch_rules == rule
+        ),
+        None,
+    )
+
+
+def prepare_kernelpilot(args, source, candidates, cases, force):
+    """Use KernelPilot's preloaded dispatcher to tune and persist missing cases."""
+    directory = (args.config_dir / "kernelpilot").resolve()
+    store = DiskConfigStore(str(directory))
+    device = kp.detect_platform().device_identifier
+    pending = defaultdict(list)
+    for kernel, static, rule, m in cases:
+        config = None if force else config_for(store, kernel, device, static, rule)
+        if config is not None and config.meta is not None:
+            checked_config({arg.name: arg.value for arg in config.hyper_args}, candidates)
+        else:
+            pending[kernel].append(
+                {
+                    "static": {arg.name: arg.value for arg in static},
+                    "rules": {name: selector.value for name, selector in rule.items()},
+                    "M": m,
+                }
+            )
+
+    for kernel, rows in pending.items():
+        native_tune(args.out, source, candidates, directory, kernel, rows)
+
+    for kernel, static, rule, _ in cases:
+        config = config_for(store, kernel, device, static, rule)
+        if config is None or config.meta is None:
+            raise RuntimeError(
+                f"KernelPilot did not persist a native tuner result for {kernel} {static} {rule}"
+            )
+        checked_config({arg.name: arg.value for arg in config.hyper_args}, candidates)
+    return store
+
+
+def native_tune(out, source, candidates, directory, kernel, rows):
+    log_path = out / f"{kernel}.tune.log"
+    print(f"{kernel}: tuning {len(rows)} dispatch cases, see {log_path}", flush=True)
+    env = os.environ.copy()
+    # KernelPilot spawns workers. Expose one device so every case tunes in isolation.
+    device = torch.cuda.current_device()
+    visible = env.get("CUDA_VISIBLE_DEVICES")
+    env["CUDA_VISIBLE_DEVICES"] = visible.split(",")[device] if visible is not None else str(device)
+    with TemporaryDirectory() as temp:
+        request = Path(temp) / "request.json"
+        dump(
+            request,
+            {
+                "source": str(source),
+                "directory": str(directory),
+                "kernel": kernel,
+                "candidates": candidates,
+                "cases": rows,
+            },
+        )
+        env["KPILOT_BENCH_NATIVE_REQUEST"] = str(request)
+        with log_path.open("a") as log:
+            result = subprocess.run(
+                [sys.executable, str(Path(__file__).with_name("tune_kernelpilot.py"))],
+                env=env,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                check=False,
+            )
+    if result.returncode:
+        raise RuntimeError(f"KernelPilot autotune failed; see {log_path}")
 
 
 def exact_factory(
@@ -446,61 +506,25 @@ def offline_case(rule):
 class Deployment:
     """Replace only the FP8 GEMM routing within this benchmark process."""
 
-    def __init__(self, path, upstream, fp8_utils, winners):
+    def __init__(self, upstream, fp8_utils, configs, store):
         self.upstream = upstream
         self.fp8_utils = fp8_utils
         self.native = upstream.w8a8_block_fp8_matmul_triton
-        self.select_native = upstream.select_w8a8_block_fp8_matmul_kernel
-        self.native_n = make_jit(upstream, "native_n_static")
         self.mode = "stock"
         self.case = None
         self.seen = None
         self.handles = {}
-        self.configs = {}
-        store = DiskConfigStore(str(path / "kernelpilot_configs"))
+        self.configs = configs
         kp.setup_config_store(store)
-        device = kp.detect_platform().device_identifier
 
         def key(a, b, sa, sb, output):
             _, batch, seq = self.case
             return batch, seq, a.shape[0]
 
-        exact = exact_spec("qwen3_fp8_benchmark", (("batch_size", "seq_len", "M"), key))
-
+        exact = exact_spec(MODEL_KERNEL, (("batch_size", "seq_len", "M"), key))
         for n, k in PROJECTIONS.values():
-            configs = winners[f"{n},{k}"]
-            for mode in ("dynamic", "native_n_static"):
-                self.configs[mode, n, k] = {
-                    int(m): dict(zip(HYPER, cfg)) for m, cfg in configs[mode].items()
-                }
             for phase, buckets in BUCKETS.items():
-                static_args = (
-                    Argument("N", n),
-                    Argument("K", k),
-                    Argument("phase", phase),
-                    Argument("axis", "M"),
-                )
-                cases = []
-                for batch, seq in buckets:
-                    m = batch * seq if phase == "prefill" else batch
-                    rule = {
-                        key: ExactRule(value)
-                        for key, value in zip(("batch_size", "seq_len", "M"), (batch, seq, m))
-                    }
-                    hyper = tuple(
-                        Argument(name, value)
-                        for name, value in zip(HYPER, configs["exact"][str(m)])
-                    )
-                    store.put(
-                        exact.kernel_name,
-                        exact.backend,
-                        device,
-                        static_args,
-                        rule,
-                        hyper,
-                        overwrite=True,
-                    )
-                    cases.append(offline_case(rule))
+                cases = [offline_case(rule) for _, rule in model_rules(phase, buckets)]
                 self.handles[phase, n, k] = exact(
                     N=n, K=k, phase=phase, axis="M", dispatch_cases=cases
                 )
@@ -509,11 +533,6 @@ class Deployment:
         if self.mode == "stock":
             return None
         return self.configs[self.mode, n, k]
-
-    def select_kernel(self, m, n, config):
-        if self.mode == "native_n_static":
-            return self.native_n
-        return self.select_native(m, n, config)
 
     def matmul(self, a, b, sa, sb, block_size, output_dtype):
         if self.seen is not None:
@@ -531,7 +550,6 @@ class Deployment:
     def install(self):
         # All patches are confined to this Python process. The checkout is read-only.
         self.upstream.get_w8a8_block_fp8_configs = self.get_configs
-        self.upstream.select_w8a8_block_fp8_matmul_kernel = self.select_kernel
         self.fp8_utils.w8a8_block_fp8_matmul_triton = self.matmul
         assert (
             self.fp8_utils.dispatch_w8a8_block_fp8_linear()
@@ -555,7 +573,7 @@ def make_runner(model):
         max_prefill_tokens=66000,
         max_total_tokens=66000,
         context_length=16384,
-        max_running_requests=8,
+        max_running_requests=max(batch for buckets in BUCKETS.values() for batch, _ in buckets),
         mem_fraction_static=0.57,
         disable_cuda_graph=True,
     )
@@ -613,6 +631,18 @@ def prepare_forward(runner, phase, batch_size, seq):
     runner.attn_backend.init_forward_metadata(forward)
     seq_lens = forward.seq_lens.tolist()
     assert seq_lens == [seq + (phase == "decode")] * batch_size
+    metadata = runner.attn_backend.forward_metadata
+    indptr = metadata.kv_indptr if phase == "decode" else metadata.qo_indptr
+    actual_lengths = (indptr[1 : batch_size + 1] - indptr[:batch_size]).tolist()
+    assert actual_lengths == seq_lens, (phase, seq_lens, actual_lengths)
+    decode_splits = None
+    if phase == "decode":
+        splits = metadata.num_kv_splits[:batch_size].tolist()
+        assert len(set(splits)) == 1 and 0 < splits[0] <= runner.attn_backend.max_kv_splits, splits
+        decode_splits = splits[0]
+    else:
+        assert metadata.qo_indptr[0].item() == 0
+        assert metadata.kv_indptr[: batch_size + 1].tolist() == [0] * (batch_size + 1)
     embedding = runner.model.get_input_embeddings()(forward.input_ids)
     working = torch.empty_like(embedding)
 
@@ -623,7 +653,7 @@ def prepare_forward(runner, phase, batch_size, seq):
     def run():
         return backbone(forward.input_ids, forward.positions, forward, input_embeds=working)
 
-    return reset, run
+    return reset, run, decode_splits
 
 
 def compare(actual, expected):
@@ -634,9 +664,13 @@ def compare(actual, expected):
     return {"relative_l2": relative, "max_abs": delta.abs().max().item()}
 
 
-def model_benchmark(args, upstream, fp8_utils, winners):
-    deployment = Deployment(args.out, upstream, fp8_utils, winners)
+def model_benchmark(args, upstream, fp8_utils, configs, store, *, measure=True):
+    from triton_ops import TritonRoutes
+
+    deployment = Deployment(upstream, fp8_utils, configs, store)
     deployment.install()
+    routes = TritonRoutes(deployment, args)
+    routes.install()
     runner = make_runner(model_path(args.model))
 
     def reject_embedding_or_logits(*_args):
@@ -647,14 +681,17 @@ def model_benchmark(args, upstream, fp8_utils, winners):
     timings = defaultdict(list)
     start, end = [torch.cuda.Event(enable_timing=True) for _ in range(2)]
     fields = ("phase", "batch", "seq", "execution", "group")
-    with (args.out / "forward_rounds.csv").open("w", newline="") as stream:
-        writer = csv.writer(stream)
-        writer.writerow((*fields, "round", "wall_us", "event_us"))
+    raw_csv = args.out / "forward_rounds.csv"
+    with raw_csv.open("w", newline="") if measure else nullcontext() as stream:
+        if stream is not None:
+            writer = csv.writer(stream)
+            writer.writerow((*fields, "round", "wall_us", "event_us"))
         for phase, buckets in BUCKETS.items():
             for batch, seq in buckets:
+                # Use upstream defaults only to generate the reference output.
                 deployment.mode = "stock"
                 deployment.case = phase, batch, seq
-                reset, execute = prepare_forward(runner, phase, batch, seq)
+                reset, execute, routes.decode_splits = prepare_forward(runner, phase, batch, seq)
                 guards = [
                     module.register_forward_pre_hook(reject_embedding_or_logits)
                     for module in (
@@ -668,22 +705,24 @@ def model_benchmark(args, upstream, fp8_utils, winners):
                 for mode in MODES:
                     deployment.mode = mode
                     deployment.seen = set()
+                    routes.begin_validation()
                     reset()
                     actual = execute()
+                    operators = routes.end_validation(phase)
                     m = batch * seq if phase == "prefill" else batch
                     assert deployment.seen == {
                         (m, n, k, (128, 128)) for n, k in PROJECTIONS.values()
                     }
                     deployment.seen = None
-                    validated[mode] = {"eager": compare(actual, expected)}
-                    if args.execution != "eager":
+                    validated[mode] = {"eager": compare(actual, expected), "triton_ops": operators}
+                    if measure and args.execution != "eager":
                         graph, output = capture(execute, reset=reset)
                         reset()
                         graph.replay()
                         graphs[mode] = graph
                         validated[mode]["graph"] = compare(output, expected)
                 executions = ("eager", "graph") if args.execution == "both" else (args.execution,)
-                for execution in executions:
+                for execution in executions if measure else ():
                     for trial in range(args.rounds):
                         for mode in rng.sample(list(MODES), len(MODES)):
                             deployment.mode = mode
@@ -701,13 +740,18 @@ def model_benchmark(args, upstream, fp8_utils, winners):
                             writer.writerow((*key, trial, wall, event))
                             timings[key + ("wall",)].append(wall)
                             timings[key + ("event",)].append(event)
-                verify[f"{phase},{batch},{seq}"] = validated
+                verify[f"{phase},{batch},{seq}"] = {
+                    **validated,
+                    "decode_kv_splits": routes.decode_splits,
+                }
                 dump(args.out / "validation.json", verify)
-                stream.flush()
+                if stream is not None:
+                    stream.flush()
                 for guard in guards:
                     guard.remove()
                 print(f"{phase} batch={batch} seq={seq}: validated {len(MODES)} modes", flush=True)
-    save_summary(args.out, "forward_summary.csv", timings, (*fields, "clock"))
+    if measure:
+        save_summary(args.out, "forward_summary.csv", timings, (*fields, "clock"))
 
 
 def add_upstream_args(parser):
@@ -716,7 +760,10 @@ def add_upstream_args(parser):
         "--sglang-src", type=Path, help="Reuse a clean checkout of the pinned revision."
     )
     parser.add_argument("--shortlist", type=Path, default=CONFIG_DIR / "shortlist.json")
-    parser.add_argument("--winners", type=Path, default=CONFIG_DIR / "winners.json")
+    parser.add_argument("--config-dir", type=Path, default=CONFIG_DIR)
+    parser.add_argument(
+        "--force-tune", action="store_true", help="Replace saved winners by tuning."
+    )
 
 
 def save_environment(path, source, upstream):
@@ -739,15 +786,12 @@ def save_environment(path, source, upstream):
 @torch.inference_mode()
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("run", "tune"))
+    parser.add_argument("mode", nargs="?", choices=("run", "tune"), default="run")
     add_upstream_args(parser)
     parser.add_argument("--model", type=Path, help="Reuse a locally downloaded Qwen3 FP8 snapshot.")
     parser.add_argument("--execution", choices=("eager", "graph", "both"), default="both")
-    parser.add_argument(
-        "--rounds", type=int, help="Run rounds per cell, or tuning refinement rounds."
-    )
+    parser.add_argument("--rounds", type=int, default=25, help="Measurement rounds per case.")
     args = parser.parse_args()
-    args.rounds = args.rounds if args.rounds is not None else (25 if args.mode == "run" else 11)
     if args.rounds < 1:
         parser.error("--rounds must be positive")
     if not torch.cuda.is_available():
@@ -756,16 +800,21 @@ def main():
         parser.error("Use Triton 3.4.0 to reproduce the bundled configuration and timings")
     args.out.mkdir(parents=True, exist_ok=True)
     source, upstream, fp8_utils = load_upstream(args.sglang_src)
-    candidates = candidate_space(args.shortlist, source)
+    tuner = load_sglang_tuner(source)
+    candidates = candidate_space(args.shortlist, tuner)
     save_environment(args.out, source, upstream)
     dump(args.out / "shortlist.json", json.loads(args.shortlist.read_text()))
-    if args.mode == "tune":
-        tune(args, upstream, candidates)
-    else:
-        winners = json.loads(args.winners.read_text())
-        validate_winners(winners, candidates)
-        dump(args.out / "winners.json", winners)
-        model_benchmark(args, upstream, fp8_utils, winners)
+    force = args.force_tune or args.mode == "tune"
+    configs = prepare_sglang(args, tuner, upstream, candidates, PROJECTIONS.values(), force)
+    cases = [
+        (MODEL_KERNEL, model_static_args(n, k, phase), rule, m)
+        for n, k in PROJECTIONS.values()
+        for phase, buckets in BUCKETS.items()
+        for m, rule in model_rules(phase, buckets)
+    ]
+    store = prepare_kernelpilot(args, source, candidates, cases, force)
+    args.force_tune = force
+    model_benchmark(args, upstream, fp8_utils, configs, store, measure=args.mode == "run")
 
 
 if __name__ == "__main__":
