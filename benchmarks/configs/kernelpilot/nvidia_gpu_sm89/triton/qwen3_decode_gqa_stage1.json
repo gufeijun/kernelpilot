@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "device_identifier": "nvidia_gpu_sm89",
+  "backend": "triton",
+  "kernel_id": "qwen3_decode_gqa_stage1",
+  "num_devices": 1,
+  "groups": [
+    {
+      "static_args": {
+        "kv_splits": 8,
+        "rows_per_token": 1,
+        "width": 128
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1
+          },
+          "hyper_args": {
+            "num_warps": 4,
+            "num_stages": 3,
+            "BLOCK_N": 64
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:59:42.795059Z",
+            "latency_us": 7.999467055002849,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 2,
+            "seq_len": 1024,
+            "M": 2
+          },
+          "hyper_args": {
+            "num_warps": 8,
+            "num_stages": 2,
+            "BLOCK_N": 32
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:00:52.535736Z",
+            "latency_us": 10.065546830495197,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 4,
+            "seq_len": 1024,
+            "M": 4
+          },
+          "hyper_args": {
+            "num_warps": 4,
+            "num_stages": 2,
+            "BLOCK_N": 32
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:02:04.881947Z",
+            "latency_us": 13.6409060160319,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "kv_splits": 4,
+        "rows_per_token": 1,
+        "width": 128
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 8,
+            "seq_len": 1024,
+            "M": 8
+          },
+          "hyper_args": {
+            "num_warps": 4,
+            "num_stages": 1,
+            "BLOCK_N": 32
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:03:19.507864Z",
+            "latency_us": 26.09653313954671,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "kv_splits": 2,
+        "rows_per_token": 1,
+        "width": 128
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 16,
+            "seq_len": 1024,
+            "M": 16
+          },
+          "hyper_args": {
+            "num_warps": 2,
+            "num_stages": 2,
+            "BLOCK_N": 32
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:04:37.725132Z",
+            "latency_us": 256.9315083821615,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    }
+  ]
+}

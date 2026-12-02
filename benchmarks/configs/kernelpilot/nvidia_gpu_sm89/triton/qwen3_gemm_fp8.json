@@ -1,0 +1,929 @@
+{
+  "schema_version": 1,
+  "device_identifier": "nvidia_gpu_sm89",
+  "backend": "triton",
+  "kernel_id": "qwen3_gemm_fp8",
+  "num_devices": 1,
+  "groups": [
+    {
+      "static_args": {
+        "K": 1024,
+        "N": 4096,
+        "axis": "M",
+        "phase": "prefill"
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 64,
+            "M": 64
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T08:53:23.155509Z",
+            "latency_us": 8.232320149739582,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 256,
+            "M": 256
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T08:53:23.164160Z",
+            "latency_us": 23.008853594462074,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1024
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T08:53:23.165243Z",
+            "latency_us": 86.73461278279623,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 32,
+            "M": 32
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 32,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 64,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:22:01.494120Z",
+            "latency_us": 5.669493277867636,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 512,
+            "M": 512
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:22:01.499241Z",
+            "latency_us": 42.48031934102376,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 128,
+            "M": 128
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 64,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:33:37.558646Z",
+            "latency_us": 13.09818665186564,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "K": 1024,
+        "N": 4096,
+        "axis": "M",
+        "phase": "decode"
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T08:55:42.716286Z",
+            "latency_us": 4.59552009900411,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 4,
+            "seq_len": 1024,
+            "M": 4
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T08:55:42.718414Z",
+            "latency_us": 4.623039960861206,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "M": 8
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T08:55:42.719711Z",
+            "latency_us": 4.4947731494903564,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 2,
+            "seq_len": 1024,
+            "M": 2
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:24:34.789646Z",
+            "latency_us": 4.617120027542114,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 16,
+            "seq_len": 1024,
+            "M": 16
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:24:34.793813Z",
+            "latency_us": 4.490506649017334,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "K": 2048,
+        "N": 1024,
+        "axis": "M",
+        "phase": "prefill"
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 64,
+            "M": 64
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 64,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T08:58:36.973162Z",
+            "latency_us": 6.457759936650594,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 256,
+            "M": 256
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T08:58:36.976698Z",
+            "latency_us": 14.770453770955404,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1024
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T08:58:36.978762Z",
+            "latency_us": 42.962026596069336,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 32,
+            "M": 32
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 32,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 16,
+            "num_warps": 4,
+            "num_stages": 4
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:26:26.452072Z",
+            "latency_us": 4.678826729456583,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 512,
+            "M": 512
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:26:26.455339Z",
+            "latency_us": 23.8154665629069,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 128,
+            "M": 128
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:34:24.530948Z",
+            "latency_us": 9.258240063985188,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "K": 2048,
+        "N": 1024,
+        "axis": "M",
+        "phase": "decode"
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 16,
+            "num_warps": 8,
+            "num_stages": 4
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:00:56.528255Z",
+            "latency_us": 5.063519875208536,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 4,
+            "seq_len": 1024,
+            "M": 4
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 64,
+            "num_warps": 4,
+            "num_stages": 4
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:00:56.531844Z",
+            "latency_us": 3.8008534908294678,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "M": 8
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 64,
+            "num_warps": 4,
+            "num_stages": 4
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:00:56.533523Z",
+            "latency_us": 3.72218648592631,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 2,
+            "seq_len": 1024,
+            "M": 2
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 16,
+            "num_warps": 4,
+            "num_stages": 5
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:28:47.069876Z",
+            "latency_us": 4.678453207015991,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 16,
+            "seq_len": 1024,
+            "M": 16
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 64,
+            "num_warps": 4,
+            "num_stages": 4
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:28:47.073021Z",
+            "latency_us": 3.850346803665161,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "K": 1024,
+        "N": 6144,
+        "axis": "M",
+        "phase": "prefill"
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 64,
+            "M": 64
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:04:18.840967Z",
+            "latency_us": 8.743680318196613,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 256,
+            "M": 256
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 128,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 64,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:04:18.845050Z",
+            "latency_us": 30.921812057495117,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1024
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 128,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 64,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:04:18.846323Z",
+            "latency_us": 124.05050913492839,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 128,
+            "M": 128
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 128,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 16,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:36:24.696442Z",
+            "latency_us": 15.583680470784506,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 512,
+            "M": 512
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:36:24.709804Z",
+            "latency_us": 59.2964235941569,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "K": 1024,
+        "N": 6144,
+        "axis": "M",
+        "phase": "decode"
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:06:36.916791Z",
+            "latency_us": 5.079786777496338,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 4,
+            "seq_len": 1024,
+            "M": 4
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:06:36.919348Z",
+            "latency_us": 5.17413338025411,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "M": 8
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:06:36.920691Z",
+            "latency_us": 5.235466559727987,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 2,
+            "seq_len": 1024,
+            "M": 2
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 1,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:38:51.603495Z",
+            "latency_us": 5.182933410008749,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 16,
+            "seq_len": 1024,
+            "M": 16
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 4
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:38:52.214911Z",
+            "latency_us": 5.255733331044516,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "K": 3072,
+        "N": 1024,
+        "axis": "M",
+        "phase": "prefill"
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 64,
+            "M": 64
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 32,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 64,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:09:38.437247Z",
+            "latency_us": 8.529973030090332,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 256,
+            "M": 256
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 128,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:09:38.446126Z",
+            "latency_us": 21.062933603922524,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1024
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 64,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:09:38.448049Z",
+            "latency_us": 68.9197858174642,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 128,
+            "M": 128
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:40:52.138976Z",
+            "latency_us": 13.07434638341268,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 512,
+            "M": 512
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 64,
+            "BLOCK_SIZE_N": 64,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:40:52.143283Z",
+            "latency_us": 34.058027267456055,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "K": 3072,
+        "N": 1024,
+        "axis": "M",
+        "phase": "decode"
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 16,
+            "num_warps": 8,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:11:52.977914Z",
+            "latency_us": 6.755733489990234,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 4,
+            "seq_len": 1024,
+            "M": 4
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 4
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:11:52.984206Z",
+            "latency_us": 5.043040116628012,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "M": 8
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 16,
+            "num_warps": 4,
+            "num_stages": 5
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:11:52.988045Z",
+            "latency_us": 4.882400035858154,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 2,
+            "seq_len": 1024,
+            "M": 2
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 5
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:43:18.949466Z",
+            "latency_us": 5.942080020904541,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "batch_size": 16,
+            "seq_len": 1024,
+            "M": 16
+          },
+          "hyper_args": {
+            "BLOCK_SIZE_M": 16,
+            "BLOCK_SIZE_N": 32,
+            "BLOCK_SIZE_K": 128,
+            "GROUP_SIZE_M": 32,
+            "num_warps": 4,
+            "num_stages": 4
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:43:18.955245Z",
+            "latency_us": 5.234346787134806,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    }
+  ]
+}

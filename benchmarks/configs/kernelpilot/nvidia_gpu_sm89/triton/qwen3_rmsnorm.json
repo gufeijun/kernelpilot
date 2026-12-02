@@ -1,0 +1,543 @@
+{
+  "schema_version": 1,
+  "device_identifier": "nvidia_gpu_sm89",
+  "backend": "triton",
+  "kernel_id": "qwen3_rmsnorm",
+  "num_devices": 1,
+  "groups": [
+    {
+      "static_args": {
+        "rows_per_token": 1,
+        "width": 1024
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 64,
+            "M": 64
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:53:39.550431Z",
+            "latency_us": 1.4940266807874045,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 128,
+            "M": 128
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:54:44.996929Z",
+            "latency_us": 1.5150400002797446,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 256,
+            "M": 256
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:55:52.218683Z",
+            "latency_us": 1.6935465733210247,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 512,
+            "M": 512
+          },
+          "hyper_args": {
+            "num_warps": 4,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:56:59.591530Z",
+            "latency_us": 2.2592532634735107,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1024
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:58:09.760831Z",
+            "latency_us": 3.491306702295939,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:59:21.893548Z",
+            "latency_us": 1.2573333581288657,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 2,
+            "seq_len": 1024,
+            "M": 2
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:00:33.280668Z",
+            "latency_us": 1.2519466876983643,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 4,
+            "seq_len": 1024,
+            "M": 4
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:01:45.030416Z",
+            "latency_us": 1.2797333796819053,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 8,
+            "seq_len": 1024,
+            "M": 8
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:02:57.492589Z",
+            "latency_us": 1.2694399555524192,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 16,
+            "seq_len": 1024,
+            "M": 16
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:04:13.333627Z",
+            "latency_us": 1.2961600224177041,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "rows_per_token": 16,
+        "width": 128
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 64,
+            "M": 64
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:53:52.014610Z",
+            "latency_us": 1.9579732418060303,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 128,
+            "M": 128
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:54:57.714750Z",
+            "latency_us": 2.712373336156209,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 256,
+            "M": 256
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:56:04.020492Z",
+            "latency_us": 3.9935465653737388,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 512,
+            "M": 512
+          },
+          "hyper_args": {
+            "num_warps": 2,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:57:13.029056Z",
+            "latency_us": 6.446613470713298,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1024
+          },
+          "hyper_args": {
+            "num_warps": 2,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:58:22.103867Z",
+            "latency_us": 11.321386496225994,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:59:33.792290Z",
+            "latency_us": 1.0874666770299277,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 2,
+            "seq_len": 1024,
+            "M": 2
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:00:45.608642Z",
+            "latency_us": 1.1005866527557373,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 4,
+            "seq_len": 1024,
+            "M": 4
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:01:57.918037Z",
+            "latency_us": 1.1641599734624228,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 8,
+            "seq_len": 1024,
+            "M": 8
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:03:10.018749Z",
+            "latency_us": 1.254026691118876,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 16,
+            "seq_len": 1024,
+            "M": 16
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:04:25.969138Z",
+            "latency_us": 1.297920048236847,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    },
+    {
+      "static_args": {
+        "rows_per_token": 8,
+        "width": 128
+      },
+      "configs": [
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 64,
+            "M": 64
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:53:54.931908Z",
+            "latency_us": 1.575040022532145,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 128,
+            "M": 128
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:55:00.790660Z",
+            "latency_us": 1.9491734107335408,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 256,
+            "M": 256
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:56:06.858486Z",
+            "latency_us": 2.71178662776947,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 512,
+            "M": 512
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:57:16.421886Z",
+            "latency_us": 3.9875733852386475,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 0,
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1024
+          },
+          "hyper_args": {
+            "num_warps": 2,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:58:25.156612Z",
+            "latency_us": 6.456853151321411,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 1,
+            "seq_len": 1024,
+            "M": 1
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T09:59:36.616822Z",
+            "latency_us": 1.0699733098347983,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 2,
+            "seq_len": 1024,
+            "M": 2
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:00:48.707715Z",
+            "latency_us": 1.0845866799354553,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 4,
+            "seq_len": 1024,
+            "M": 4
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:02:00.947544Z",
+            "latency_us": 1.1012267072995505,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 8,
+            "seq_len": 1024,
+            "M": 8
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 3
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:03:13.138712Z",
+            "latency_us": 1.1673600474993386,
+            "benchmark_method": "graph"
+          }
+        },
+        {
+          "dispatch_rules": {
+            "is_decode": 1,
+            "batch_size": 16,
+            "seq_len": 1024,
+            "M": 16
+          },
+          "hyper_args": {
+            "num_warps": 1,
+            "num_stages": 1
+          },
+          "meta": {
+            "create_at": "2026-12-02T10:04:29.303346Z",
+            "latency_us": 1.2546133001645408,
+            "benchmark_method": "graph"
+          }
+        }
+      ]
+    }
+  ]
+}

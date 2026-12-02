@@ -9,17 +9,17 @@ in a CUDA Python environment, then run from the repository root:
 
 The script fetches the pinned SGLang source when --sglang-src is omitted.
 No model download is needed. Use --projection qkv for a single projection,
---winners for alternative tuned configs, or --weights hot/ring to choose a
+--config-dir for alternative tuned configs, or --weights hot/ring to choose a
 weight access pattern. Set CUDA_VISIBLE_DEVICES to select an exclusive GPU.
 The matched control uses the exact winner's tile and the same model constants.
 Only GEMM M changes from runtime to a KernelPilot exact rule on seq_len or
 batch_size. The separate tuned groups use each implementation's own winner.
+Missing winners are tuned automatically. --force-tune refreshes all winners.
 """
 
 import argparse
 import csv
 import hashlib
-import json
 import random
 from collections import defaultdict
 from functools import partial
@@ -34,51 +34,44 @@ from model_performance import (
     add_upstream_args,
     candidate_space,
     check_signature,
+    config_for,
     device_graph,
     dump,
     exact_spec,
     inputs,
     kp,
     launch,
+    load_sglang_tuner,
     load_upstream,
     make_jit,
+    model_static_args,
     offline_case,
+    prepare_kernelpilot,
+    prepare_sglang,
     save_environment,
     save_summary,
-    validate_winners,
 )
 
-from kpilot.config.disk import DiskConfigStore
 from kpilot.dispatch.rule import ExactRule
-from kpilot.kernel.parameter import Argument
 
 GROUPS = ("dynamic", "native_n_static", "exact", "matched_runtime_m")
+AXES = {"prefill": "seq_len", "decode": "batch_size"}
+POINTS = {"prefill": tuple(s for _, s in PREFILL), "decode": tuple(sorted({b for b, _ in DECODE}))}
 
 
 def input_m(a, b, sa, sb, output):
     return (a.shape[0],)
 
 
-def exact_handle(spec, store, axis, phase, m, n, k, config):
-    static = (Argument("N", n), Argument("K", k), Argument("phase", phase), Argument("axis", axis))
+def kernel_calls(jits, spec, store, phase, axis, m, n, k, configs):
+    device = kp.detect_platform().device_identifier
     rule = {axis: ExactRule(m)}
-    hyper = tuple(Argument(name, value) for name, value in zip(HYPER, config))
-    store.put(
-        spec.kernel_name,
-        spec.backend,
-        kp.detect_platform().device_identifier,
-        static,
-        rule,
-        hyper,
-        overwrite=True,
-    )
-    return spec(N=n, K=k, phase=phase, axis=axis, dispatch_cases=[offline_case(rule)])
-
-
-def kernel_calls(jits, spec, store, phase, axis, m, n, k, winners):
-    chosen = {mode: tuple(winners[mode][str(m)]) for mode in GROUPS[:3]}
-    chosen["matched_runtime_m"] = chosen["exact"]
-    exact = exact_handle(spec, store, axis, phase, m, n, k, chosen["exact"])
+    static = model_static_args(n, k, phase, axis)
+    exact_config = config_for(store, spec.kernel_name, device, static, rule)
+    hyper = {arg.name: arg.value for arg in exact_config.hyper_args}
+    chosen = {mode: tuple(configs[mode, n, k][m][name] for name in HYPER) for mode in GROUPS[:2]}
+    chosen["exact"] = chosen["matched_runtime_m"] = tuple(hyper[name] for name in HYPER)
+    exact = spec(N=n, K=k, phase=phase, axis=axis, dispatch_cases=[offline_case(rule)])
     launchers = {
         "dynamic": partial(launch, jits["dynamic"], chosen["dynamic"]),
         "native_n_static": partial(launch, jits["native_n_static"], chosen["native_n_static"]),
@@ -88,20 +81,14 @@ def kernel_calls(jits, spec, store, phase, axis, m, n, k, winners):
     return launchers, chosen
 
 
-def benchmark(args, upstream, winners):
-    store = DiskConfigStore(str(args.out / "kernelpilot_configs"))
+def benchmark(args, upstream, configs, store):
     kp.setup_config_store(store)
     jits = {
         mode: make_jit(upstream, mode) for mode in ("dynamic", "native_n_static", "model_static")
     }
-    axes = {"prefill": "seq_len", "decode": "batch_size"}
-    cases = {
-        "prefill": tuple(s for _, s in PREFILL),
-        "decode": tuple(sorted({b for b, _ in DECODE})),
-    }
     specs = {
         phase: exact_spec(f"qwen3_graph_{phase}", ((axis,), input_m))
-        for phase, axis in axes.items()
+        for phase, axis in AXES.items()
     }
     rng = random.Random(42019)
     stats = defaultdict(list)
@@ -112,11 +99,11 @@ def benchmark(args, upstream, winners):
         writer.writerow((*fields, "round", "nodes", "device_us"))
         for projection in args.projection or PROJECTIONS:
             n, k = PROJECTIONS[projection]
-            for phase, points in cases.items():
-                axis = axes[phase]
+            for phase, points in POINTS.items():
+                axis = AXES[phase]
                 for m in points:
-                    launchers, configs = kernel_calls(
-                        jits, specs[phase], store, phase, axis, m, n, k, winners[f"{n},{k}"]
+                    launchers, selected = kernel_calls(
+                        jits, specs[phase], store, phase, axis, m, n, k, configs
                     )
                     patterns = ("hot", "ring") if args.weights == "both" else (args.weights,)
                     ring_len = (48 << 20) // (n * k) + 1 if "ring" in patterns else 1
@@ -132,7 +119,7 @@ def benchmark(args, upstream, winners):
                         check_signature(compiled, mode, m)
                         torch.testing.assert_close(fixture[-1], expected, atol=0.1, rtol=0.02)
                         verification[group] = {
-                            "config": configs[group],
+                            "config": selected[group],
                             "signature": compiled.src.signature,
                             "cubin_sha256": hashlib.sha256(compiled.asm["cubin"]).hexdigest(),
                         }
@@ -179,12 +166,22 @@ def main():
         parser.error("Use a CUDA GPU and Triton 3.4.0")
     args.out.mkdir(parents=True, exist_ok=True)
     source, upstream, _ = load_upstream(args.sglang_src)
-    candidates = candidate_space(args.shortlist, source)
-    winners = json.loads(args.winners.read_text())
-    validate_winners(winners, candidates)
-    dump(args.out / "winners.json", winners)
+    tuner = load_sglang_tuner(source)
+    candidates = candidate_space(args.shortlist, tuner)
     save_environment(args.out, source, upstream)
-    benchmark(args, upstream, winners)
+    (args.out / "shortlist.json").write_bytes(args.shortlist.read_bytes())
+    projections = [PROJECTIONS[name] for name in args.projection or PROJECTIONS]
+    configs = prepare_sglang(
+        args, tuner, upstream, candidates, projections, args.force_tune, modes=GROUPS[:2]
+    )
+    cases = [
+        (f"qwen3_graph_{phase}", model_static_args(n, k, phase, axis), {axis: ExactRule(m)}, m)
+        for n, k in projections
+        for phase, axis in AXES.items()
+        for m in POINTS[phase]
+    ]
+    store = prepare_kernelpilot(args, source, candidates, cases, args.force_tune)
+    benchmark(args, upstream, configs, store)
 
 
 if __name__ == "__main__":
